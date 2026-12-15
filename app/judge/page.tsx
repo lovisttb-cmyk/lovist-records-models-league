@@ -10,7 +10,8 @@ type Fixture = {
   divisions: { name: string } | null;
   fixture_participants: { model_id: string; participant_slot: number }[];
 };
-type ModelOption = { id: string; public_name: string };\ntype JudgingCriterion = { criterion_key: string; weight: number };
+type ModelOption = { id: string; public_name: string };
+type JudgingCriterion = { criterion_key: string; weight: number };
 
 const criteria = [
   ["photogenic_score", "Photogenic / posing"],
@@ -25,7 +26,8 @@ export default function JudgeAssessmentPage() {
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
-  const [models, setModels] = useState<ModelOption[]>([]);\n  const [criterionWeights, setCriterionWeights] = useState<Record<string, number>>({});
+  const [models, setModels] = useState<ModelOption[]>([]);
+  const [criterionWeights, setCriterionWeights] = useState<Record<string, number>>({});
   const [fixtureId, setFixtureId] = useState("");
   const [modelId, setModelId] = useState("");
   const [scores, setScores] = useState<Record<(typeof criteria)[number][0], string>>({
