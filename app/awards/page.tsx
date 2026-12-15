@@ -14,7 +14,7 @@ export default function AwardsPage(){
   const {data,error:e}=await db.from("awards").select("id,title,description,status,award_type,opens_at,closes_at,announced_at,season_id").in("status",["open","closed","announced"]).order("created_at",{ascending:false});if(e)throw e;
   const rows=(data??[]) as Award[];if(active){setUserId(uid);setAwards(rows);}
   if(rows.some(a=>a.award_type==="peoples_choice"&&a.status==="open")){
-   const {data:nominees,error:me}=await db.from("models").select("id,public_name,country").eq("status","approved").eq("is_public",true).not("eligibility_verified_at","is",null).order("public_name");if(me)throw me;if(active)setModels((nominees??[]) as Model[]);
+   const {data:nominees,error:me}=await db.from("models").select("id,public_name,country").eq("status","approved").eq("is_public",true).order("public_name");if(me)throw me;if(active)setModels((nominees??[]) as Model[]);
   }
   if(uid&&rows.length){const {data:v,error:ve}=await db.from("award_votes").select("award_id,nominee_model_id").in("award_id",rows.map(a=>a.id));if(ve)throw ve;if(active)setOwnVotes((v??[]) as OwnVote[]);}
  }catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load awards.");}finally{if(active)setLoading(false);}}void load();return()=>{active=false;};},[]);
