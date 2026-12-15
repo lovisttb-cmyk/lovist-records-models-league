@@ -8,6 +8,7 @@ type Result = {
   id: string;
   fixture_id: string;
   model_id: string;
+  score: number | null;
   points: number;
   placement: number | null;
   published_at: string | null;
@@ -25,7 +26,7 @@ export default function ResultsPage() {
       try {
         const { data, error: queryError } = await getSupabaseBrowserClient()
           .from("results")
-          .select("id,fixture_id,model_id,points,placement,published_at,models(public_name)")
+          .select("id,fixture_id,model_id,score,points,placement,published_at,models(public_name)")
           .eq("is_final", true)
           .not("published_at", "is", null)
           .order("published_at", { ascending: false });
@@ -45,11 +46,11 @@ export default function ResultsPage() {
     <main className="min-h-screen bg-[#fffaf2]">
       <header className="border-b border-[#eadfcf] bg-white px-6 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/" className="font-black tracking-[0.18em] text-[#4b2b20]">LRML</Link><nav className="flex flex-wrap gap-4 text-sm font-semibold text-[#4b2b20]"><Link href="/divisions/">Divisions</Link><Link href="/models/">Models</Link><Link href="/fixtures/">Fixtures</Link><Link href="/standings/">Standings</Link></nav></div></header>
       <section className="mx-auto max-w-6xl px-6 py-16">
-        <p className="text-xs font-black tracking-[0.28em] text-[#d18a28]">OFFICIAL COMPETITION RECORD</p><h1 className="mt-3 text-4xl font-black text-[#4b2b20] md:text-5xl">Results</h1><p className="mt-5 max-w-2xl leading-7 text-[#78675c]">Published final results only. Unpublished scores and provisional judging records are not displayed.</p>
+        <p className="text-xs font-black tracking-[0.28em] text-[#d18a28]">OFFICIAL COMPETITION RECORD</p><h1 className="mt-3 text-4xl font-black text-[#4b2b20] md:text-5xl">Results</h1><p className="mt-5 max-w-2xl leading-7 text-[#78675c]">Published final scores and the league points awarded for each fixture. Wins earn 3 points, draws 1 point each, and losses 0 points.</p>
         {loading && <p className="mt-10 text-sm text-[#78675c]">Loading published results…</p>}
         {error && <p role="alert" className="mt-10 rounded-xl border border-[#e8c8b9] bg-white p-5 text-sm text-[#8b3e25]">Results could not be loaded. {error}</p>}
-        {!loading && !error && results.length === 0 && <div className="mt-10 rounded-2xl border border-[#eadfcf] bg-white p-8"><h2 className="text-xl font-extrabold text-[#4b2b20]">No final results published yet.</h2><p className="mt-3 text-sm leading-6 text-[#78675c]">Official results will appear after a competition is completed and the league publishes its final scores.</p></div>}
-        {!loading && !error && results.length > 0 && <div className="mt-10 overflow-hidden rounded-2xl border border-[#eadfcf] bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#4b2b20] text-[#fffaf2]"><tr><th className="px-5 py-4">Model</th><th className="px-5 py-4">Placement</th><th className="px-5 py-4">Score</th><th className="px-5 py-4">Published</th></tr></thead><tbody>{results.map((result) => <tr key={result.id} className="border-t border-[#f0e7da]"><td className="px-5 py-4 font-bold text-[#4b2b20]">{result.models?.public_name ?? "Model profile not publicly listed"}</td><td className="px-5 py-4 text-[#78675c]">{result.placement ? `#${result.placement}` : "—"}</td><td className="px-5 py-4 font-semibold text-[#70452d]">{Number(result.points).toLocaleString()}</td><td className="px-5 py-4 text-[#78675c]">{result.published_at ? new Date(result.published_at).toLocaleDateString() : "—"}</td></tr>)}</tbody></table></div></div>}
+        {!loading && !error && results.length === 0 && <div className="mt-10 rounded-2xl border border-[#eadfcf] bg-white p-8"><h2 className="text-xl font-extrabold text-[#4b2b20]">No final results published yet.</h2><p className="mt-3 text-sm leading-6 text-[#78675c]">Official results will appear after the Commissioner confirms the final scores.</p></div>}
+        {!loading && !error && results.length > 0 && <div className="mt-10 overflow-hidden rounded-2xl border border-[#eadfcf] bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-[#4b2b20] text-[#fffaf2]"><tr><th className="px-5 py-4">Model</th><th className="px-5 py-4">Official score</th><th className="px-5 py-4">League points</th><th className="px-5 py-4">Placement</th><th className="px-5 py-4">Published</th></tr></thead><tbody>{results.map((result) => <tr key={result.id} className="border-t border-[#f0e7da]"><td className="px-5 py-4 font-bold text-[#4b2b20]">{result.models?.public_name ?? "Model profile not publicly listed"}</td><td className="px-5 py-4 font-semibold text-[#70452d]">{result.score === null ? "—" : Number(result.score).toLocaleString()}</td><td className="px-5 py-4 text-[#78675c]">{Number(result.points).toLocaleString()}</td><td className="px-5 py-4 text-[#78675c]">{result.placement ? `#${result.placement}` : "Draw"}</td><td className="px-5 py-4 text-[#78675c]">{result.published_at ? new Date(result.published_at).toLocaleDateString() : "—"}</td></tr>)}</tbody></table></div></div>}
       </section>
     </main>
   );
