@@ -56,10 +56,22 @@ export default function JudgeAssessmentPage() {
         }
         if (!active) return;
         setAuthorized(true);
+        const { data: assignments, error: assignmentError } = await supabase
+          .from("fixture_judge_assignments")
+          .select("fixture_id")
+          .eq("judge_id", judge.id);
+        if (assignmentError) throw assignmentError;
+        const assignedFixtureIds = (assignments ?? []).map((assignment) => assignment.fixture_id as string);
+        if (!assignedFixtureIds.length) {
+          setFixtures([]);
+          setModels([]);
+          return;
+        }
         const { data: fixtureData, error: fixtureError } = await supabase
           .from("fixtures")
           .select("id,round_number,divisions(name),fixture_participants(model_id,participant_slot)")
           .eq("status", "in_progress")
+          .in("id", assignedFixtureIds)
           .order("round_number", { ascending: true });
         if (fixtureError) throw fixtureError;
         const available = (fixtureData ?? []) as unknown as Fixture[];
