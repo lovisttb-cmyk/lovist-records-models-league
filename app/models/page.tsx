@@ -80,7 +80,7 @@ export default function ModelsPage() {
                 <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#4b2b20] text-xl font-black text-[#f0c75d]">
                   {model.public_name.trim().charAt(0).toUpperCase()}
                 </div>
-                <h2 className="mt-5 text-xl font-extrabold text-[#4b2b20]">{model.public_name}</h2>
+                <h2 className="mt-5 text-xl font-extrabold text-[#4b2b20]"><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="hover:text-[#e87524]">{model.public_name}</Link></h2><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="mt-4 inline-flex text-xs font-bold text-[#a56d20] underline">View profile & portfolio</Link>
                 {(model.country || model.gender_category) && (
                   <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#a17b4c]">
                     {[model.country, model.gender_category?.replaceAll("_", " ")].filter(Boolean).join(" · ")}

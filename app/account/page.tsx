@@ -64,7 +64,7 @@ export default function AccountPage() {
             <p className="mt-2 text-lg font-extrabold capitalize text-[#4b2b20]">{typeof requestedType === "string" ? requestedType : "Member"}</p>
             <p className="mt-2 text-sm leading-6 text-[#78675c]">This is the account type requested during registration, not an assigned permission. League access and privileged roles are controlled separately by LRML administrators.</p>
           </div>
-          <div className="mt-7 flex flex-wrap gap-3"><Link href="/account/notifications/" className="rounded-xl border border-[#d8c8b5] px-5 py-3 text-sm font-bold text-[#4b2b20]">Notifications</Link><button onClick={signOut} className="rounded-xl bg-[#4b2b20] px-6 py-3 font-bold text-white hover:bg-[#633a2b]">Sign out</button></div>
+          <div className="mt-7 flex flex-wrap gap-3"><Link href="/model/profile/" className="rounded-xl border border-[#d8c8b5] px-5 py-3 text-sm font-bold text-[#4b2b20]">Model profile & portfolio</Link><Link href="/account/notifications/" className="rounded-xl border border-[#d8c8b5] px-5 py-3 text-sm font-bold text-[#4b2b20]">Notifications</Link><button onClick={signOut} className="rounded-xl bg-[#4b2b20] px-6 py-3 font-bold text-white hover:bg-[#633a2b]">Sign out</button></div>
         </> : <>
           <p className="mt-5 text-sm leading-6 text-[#78675c]">You are not signed in. Please use the LRML registration and sign-in page.</p>
           <Link href="/register/" className="mt-6 inline-block rounded-xl bg-[#4b2b20] px-6 py-3 font-bold text-white">Go to sign in</Link>
