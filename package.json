@@ -25,6 +25,7 @@
     "eslint": "^9.0.0",
     "eslint-config-next": "16.3.4",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.8.0"
+    "typescript": "^5.8.0",
+    "@capacitor/cli": "^8.6.3"
   }
 }
