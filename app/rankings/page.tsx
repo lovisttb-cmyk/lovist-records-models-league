@@ -111,7 +111,7 @@ export default function RankingsPage() {
         {!loading && !error && rows.length > 0 && <>
           <div className="grid gap-4 rounded-2xl border border-[#eadfcf] bg-white p-5 sm:grid-cols-2">
             <label className="text-xs font-black tracking-wide text-[#78675c]">SEASON
-              <select value={seasonId} onChange={(e) => { setSeasonId(e.target.value); const first = divisions[0]; setDivisionId(first ? String(first[0]) : ""); }} className="mt-2 w-full rounded-xl border border-[#dfd2c2] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#4b2b20]">
+              <select value={seasonId} onChange={(e) => { const nextSeason = e.target.value; setSeasonId(nextSeason); const first = rows.filter((r) => r.season_id === nextSeason).sort((a, b) => (a.divisions?.sort_order ?? a.division_id) - (b.divisions?.sort_order ?? b.division_id))[0]; setDivisionId(first ? String(first.division_id) : ""); }} className="mt-2 w-full rounded-xl border border-[#dfd2c2] bg-[#fffaf2] px-4 py-3 text-sm font-semibold text-[#4b2b20]">
                 {seasons.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
