@@ -27,7 +27,8 @@ export default function Home() {
             </span>
           </a>
           <nav className="hidden items-center gap-7 text-sm font-semibold text-[#4b2b20] md:flex">
-            <a href="#divisions" className="hover:text-[#e87524]">Divisions</a>
+            <a href="/divisions/" className="hover:text-[#e87524]">Divisions</a>
+            <a href="/models/" className="hover:text-[#e87524]">Models</a>
             <a href="#about" className="hover:text-[#e87524]">About</a>
             <a href="#platform" className="hover:text-[#e87524]">The platform</a>
           </nav>
