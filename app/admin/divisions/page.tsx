@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Season = { id: string; name: string; status: string };
@@ -86,7 +87,7 @@ export default function CommissionerDivisionAssignmentsPage() {
     }
   }, [authorized, form.season_id, loadMemberships]);
 
-  async function assignModel(event: React.FormEvent<HTMLFormElement>) {
+  async function assignModel(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setError("");
