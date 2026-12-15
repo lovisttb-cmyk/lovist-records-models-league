@@ -152,7 +152,7 @@ export default function CommissionerResultsPage() {
               </label>)}
             </div>
             <div className="mt-5 rounded-xl border border-[#eadfcf] p-4 text-sm text-[#78675c]">
-              **League points:** Win = 3 · Draw = 1 each · Loss = 0. A draw is determined by equal official scores.
+              <strong>League points:</strong> Win = 3 · Draw = 1 each · Loss = 0. A draw is determined by equal official scores.
             </div>
             {error && <p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
             {notice && <p role="status" className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</p>}
