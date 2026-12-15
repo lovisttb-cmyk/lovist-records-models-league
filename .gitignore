@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+dist
+build
+coverage
+.env
+.env.local
+.env.*.local
+!.env.example
+.DS_Store
+*.log
+android/.gradle
+android/build
+android/app/build
