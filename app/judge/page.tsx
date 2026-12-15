@@ -92,10 +92,6 @@ export default function JudgeAssessmentPage() {
       setError("Choose an in-progress fixture and a participating model.");
       return;
     }
-    const values = criteria.map(([key]) => Number(scores[key]));
-    if (values.some((value) => scores[criteria[values.indexOf(value)]?.[0] ?? "photogenic_score"] === "" || !Number.isFinite(value) || value < 0 || value > 100)) {
-      // A separate complete-field check below provides a clear validation message.
-    }
     if (criteria.some(([key]) => scores[key].trim() === "" || !Number.isFinite(Number(scores[key])) || Number(scores[key]) < 0 || Number(scores[key]) > 100)) {
       setError("Enter a score from 0 to 100 for each of the six judging criteria.");
       return;
