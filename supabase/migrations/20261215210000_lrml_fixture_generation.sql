@@ -99,6 +99,16 @@ begin
     raise exception 'Exactly 60 model assignments are required: 10 in each of six divisions';
   end if;
 
+  if exists (
+    select 1
+    from public.division_memberships dm
+    join public.models m on m.id = dm.model_id
+    where dm.season_id = p_season_id
+      and (m.status <> 'approved'::public.lrml_model_status or m.eligibility_verified_at is null)
+  ) then
+    raise exception 'All 60 assigned models must be approved and have independently verified adult eligibility';
+  end if;
+
   for v_division in
     select d.id, d.name
     from public.divisions d
