@@ -3,15 +3,70 @@
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/client";
-type Award={id:string;title:string;description:string|null;status:"open"|"closed"|"announced";opens_at:string|null;closes_at:string|null;announced_at:string|null;season_id:string|null};
+
+type Award={id:string;title:string;description:string|null;award_type:"official_judged"|"peoples_choice";status:"open"|"closed"|"announced";opens_at:string|null;closes_at:string|null;announced_at:string|null;season_id:string|null};
+type Model={id:string;public_name:string};
+type Result={nominee_model_id:string;nominee_name:string;vote_count:number};
 export default function AwardsPage(){
- const [awards,setAwards]=useState<Award[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
- useEffect(()=>{let active=true;async function load(){try{const {data,error:e}=await getSupabaseBrowserClient().from("awards").select("id,title,description,status,opens_at,closes_at,announced_at,season_id").in("status",["open","closed","announced"]).order("created_at",{ascending:false});if(e)throw e;if(active)setAwards((data??[]) as Award[]);}catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load awards.");}finally{if(active)setLoading(false);}}void load();return()=>{active=false;};},[]);
+ const [awards,setAwards]=useState<Award[]>([]),[models,setModels]=useState<Model[]>([]);
+ const [votes,setVotes]=useState<Record<string,string>>({}),[results,setResults]=useState<Record<string,Result[]>>({});
+ const [userId,setUserId]=useState<string|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null);
+ const [error,setError]=useState(""),[notice,setNotice]=useState("");
+ useEffect(()=>{let active=true;async function load(){
+  try{
+   const db=getSupabaseBrowserClient();
+   const [{data:awardRows,error:awardError},{data:userData}]=await Promise.all([
+    db.from("awards").select("id,title,description,award_type,status,opens_at,closes_at,announced_at,season_id").in("status",["open","closed","announced"]).order("created_at",{ascending:false}),
+    db.auth.getUser()
+   ]);
+   if(awardError)throw awardError;
+   const list=(awardRows??[]) as Award[];if(!active)return;setAwards(list);
+   const uid=userData.user?.id??null;setUserId(uid);
+   const choice=list.filter(a=>a.award_type==="peoples_choice"),ids=choice.map(a=>a.id);
+   if(choice.some(a=>a.status==="open")){
+    const {data,error:e}=await db.from("models").select("id,public_name").eq("status","approved").eq("is_public",true).not("eligibility_verified_at","is",null).order("public_name");
+    if(e)throw e;if(active)setModels((data??[]) as Model[]);
+   }
+   if(uid&&ids.length){
+    const {data,error:e}=await db.from("award_votes").select("award_id,nominee_model_id").eq("voter_id",uid).in("award_id",ids);
+    if(e)throw e;if(active){const mine:Record<string,string>={};for(const v of data??[])mine[v.award_id]=v.nominee_model_id;setVotes(mine);}
+   }
+   const closed=choice.filter(a=>a.status==="closed"||a.status==="announced");
+   const totals=await Promise.all(closed.map(async a=>{const {data,error:e}=await db.rpc("lrml_get_peoples_choice_results",{p_award_id:a.id});if(e)throw e;return [a.id,(data??[]) as Result[]] as const;}));
+   if(active)setResults(Object.fromEntries(totals));
+  }catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load awards.");}
+  finally{if(active)setLoading(false);}
+ }void load();return()=>{active=false;};},[]);
+ async function castVote(award:Award,model:Model){
+  if(!userId){setNotice("Sign in to your LRML account to cast one vote.");return;}
+  if(votes[award.id])return;
+  setBusy(award.id);setError("");setNotice("");
+  try{
+   const {error:e}=await getSupabaseBrowserClient().from("award_votes").insert({award_id:award.id,voter_id:userId,nominee_model_id:model.id});
+   if(e)throw e;setVotes(current=>({...current,[award.id]:model.id}));setNotice("Your vote has been recorded.");
+  }catch(e){setError(e instanceof Error?e.message:"Your vote could not be recorded. You may already have voted.");}
+  finally{setBusy(null);}
+ }
  return <main className="min-h-screen bg-[#fffaf2] px-4 py-12 text-[#211a17] sm:px-6"><div className="mx-auto max-w-5xl">
  <Link href="/" className="text-xs font-black tracking-[0.22em] text-[#a56d20]">LOVIST RECORDS · LRML</Link>
- <p className="mt-8 text-xs font-bold tracking-[0.2em] text-[#d87925]">RECOGNISING EXCELLENCE</p><h1 className="mt-2 text-4xl font-black text-[#4b2b20]">League Awards</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#78675c]">Discover the honours presented by Lovist Records Model’s League. Award details and announcements appear here when published by the Commissioner.</p>
- {loading&&<p className="mt-8 text-sm text-[#78675c]">Loading awards…</p>}{error&&<p role="alert" className="mt-8 rounded-xl border border-[#eadfcf] bg-white p-5 text-sm text-[#78675c]">Awards are temporarily unavailable. {error}</p>}
+ <p className="mt-8 text-xs font-bold tracking-[0.2em] text-[#d87925]">RECOGNISING EXCELLENCE</p><h1 className="mt-2 text-4xl font-black text-[#4b2b20]">League Awards</h1>
+ <p className="mt-4 max-w-2xl text-sm leading-7 text-[#78675c]">People’s Choice is decided by public voting. All other awards—including Model of the Year, Best Runway Model, Most Photogenic and Best Commercial Model—are decided through official judging and competition results.</p>
+ {loading&&<p className="mt-8 text-sm text-[#78675c]">Loading awards…</p>}
+ {error&&<p role="alert" className="mt-8 rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">{error}</p>}
+ {notice&&<p role="status" className="mt-5 rounded-xl border border-[#eadfcf] bg-white p-4 text-sm text-[#4b2b20]">{notice}</p>}
  {!loading&&!error&&awards.length===0&&<section className="mt-9 rounded-2xl border border-dashed border-[#d8c8b5] bg-white p-10 text-center"><h2 className="text-xl font-extrabold text-[#4b2b20]">Awards will be announced here</h2><p className="mt-2 text-sm text-[#78675c]">There are no public awards to display yet.</p></section>}
- {!loading&&!error&&awards.length>0&&<div className="mt-9 grid gap-4 sm:grid-cols-2">{awards.map(a=><article key={a.id} className="rounded-2xl border border-[#eadfcf] bg-white p-6"><span className="text-xs font-black uppercase tracking-wide text-[#a56d20]">{a.status==="announced"?"Winner announced":a.status==="closed"?"Closed":"Open"}</span><h2 className="mt-3 text-xl font-black text-[#4b2b20]">{a.title}</h2>{a.description&&<p className="mt-3 text-sm leading-6 text-[#78675c]">{a.description}</p>}{a.status==="announced"&&a.announced_at&&<p className="mt-4 text-xs text-[#78675c]">Announced {new Date(a.announced_at).toLocaleDateString()}</p>}{a.status==="open"&&a.closes_at&&<p className="mt-4 text-xs text-[#78675c]">Closes {new Date(a.closes_at).toLocaleString()}</p>}</article>)}</div>}
+ {!loading&&!error&&awards.length>0&&<div className="mt-9 space-y-5">{awards.map(a=><article key={a.id} className="rounded-2xl border border-[#eadfcf] bg-white p-6">
+  <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-xs font-black uppercase tracking-wide text-[#a56d20]">{a.award_type==="peoples_choice"?"People’s Choice · Public vote":"Officially judged award"}</span><span className="rounded-full bg-[#f5ead7] px-3 py-1 text-xs font-black uppercase text-[#70452d]">{a.status==="announced"?"Winner announced":a.status}</span></div>
+  <h2 className="mt-3 text-xl font-black text-[#4b2b20]">{a.title}</h2>{a.description&&<p className="mt-3 text-sm leading-6 text-[#78675c]">{a.description}</p>}
+  {a.award_type==="official_judged"&&<p className="mt-4 text-sm font-semibold text-[#70452d]">Winner determined by official competition results and judging. Public voting is not available for this award.</p>}
+  {a.award_type==="peoples_choice"&&a.status==="open"&&<section className="mt-5 border-t border-[#eadfcf] pt-5"><h3 className="font-extrabold text-[#4b2b20]">Cast your vote</h3><p className="mt-1 text-xs leading-5 text-[#78675c]">One vote per signed-in LRML account. Votes cannot be changed after submission.</p>
+   {!userId&&<p className="mt-3 text-sm text-[#78675c]">Please <Link href="/register/" className="font-bold text-[#a56d20] underline">sign in</Link> before voting.</p>}
+   <div className="mt-4 grid gap-3 sm:grid-cols-2">{models.map(m=><div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#eadfcf] p-4"><span className="text-sm font-bold text-[#4b2b20]">{m.public_name}</span>{votes[a.id]===m.id?<span className="text-xs font-black text-[#a56d20]">Your vote</span>:<button disabled={!!votes[a.id]||busy===a.id||!userId} onClick={()=>void castVote(a,m)} className="rounded-lg bg-[#4b2b20] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy===a.id?"Submitting…":"Vote"}</button>}</div>)}</div>
+   {models.length===0&&<p className="mt-3 text-sm text-[#78675c]">No eligible public models are currently available for voting.</p>}
+  </section>}
+  {a.award_type==="peoples_choice"&&(a.status==="closed"||a.status==="announced")&&<section className="mt-5 border-t border-[#eadfcf] pt-5"><h3 className="font-extrabold text-[#4b2b20]">Final voting results</h3><div className="mt-3 space-y-2">{(results[a.id]??[]).map((r,i)=><div key={r.nominee_model_id} className="flex items-center justify-between rounded-lg bg-[#fffaf2] px-4 py-3"><span className="text-sm font-semibold text-[#4b2b20]">{i===0?"🏆 ":""}{r.nominee_name}</span><span className="text-sm font-black tabular-nums text-[#a56d20]">{r.vote_count} {r.vote_count===1?"vote":"votes"}</span></div>)}{!results[a.id]?.length&&<p className="text-sm text-[#78675c]">No eligible votes were recorded.</p>}</div></section>}
+  {a.status==="announced"&&a.announced_at&&<p className="mt-4 text-xs text-[#78675c]">Announced {new Date(a.announced_at).toLocaleDateString()}</p>}
+  {a.status==="open"&&a.closes_at&&<p className="mt-4 text-xs text-[#78675c]">Voting closes {new Date(a.closes_at).toLocaleString()}</p>}
+ </article>)}</div>}
  </div></main>;
 }
