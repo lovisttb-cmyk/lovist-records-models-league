@@ -7,9 +7,10 @@ import {getSupabaseBrowserClient} from "@/lib/supabase/client";
 type Award={id:string;title:string;description:string|null;award_type:"official_judged"|"peoples_choice";status:"open"|"closed"|"announced";opens_at:string|null;closes_at:string|null;announced_at:string|null;season_id:string|null};
 type Model={id:string;public_name:string};
 type Result={nominee_model_id:string;nominee_name:string;vote_count:number};
+type Winner={model_id:string;model_name:string;metric_key:string;score:number|null;vote_count:number|null;selection_note:string|null};
 export default function AwardsPage(){
  const [awards,setAwards]=useState<Award[]>([]),[models,setModels]=useState<Model[]>([]);
- const [votes,setVotes]=useState<Record<string,string>>({}),[results,setResults]=useState<Record<string,Result[]>>({});
+ const [votes,setVotes]=useState<Record<string,string>>({}),[results,setResults]=useState<Record<string,Result[]>>({}),[winners,setWinners]=useState<Record<string,Winner>>({});
  const [userId,setUserId]=useState<string|null>(null),[loading,setLoading]=useState(true),[busy,setBusy]=useState<string|null>(null);
  const [error,setError]=useState(""),[notice,setNotice]=useState("");
  useEffect(()=>{let active=true;async function load(){
@@ -21,6 +22,18 @@ export default function AwardsPage(){
    ]);
    if(awardError)throw awardError;
    const list=(awardRows??[]) as Award[];if(!active)return;setAwards(list);
+   const announcedIds=list.filter(a=>a.status==="announced").map(a=>a.id);
+   if(announcedIds.length){
+    const {data:resultRows,error:resultError}=await db.from("award_results").select("award_id,model_id,metric_key,score,vote_count,selection_note").in("award_id",announcedIds);
+    if(resultError)throw resultError;
+    const modelIds=[...new Set((resultRows??[]).map(r=>r.model_id))];
+    const {data:resultModels,error:modelError}=modelIds.length?await db.from("models").select("id,public_name").in("id",modelIds):{data:[],error:null};
+    if(modelError)throw modelError;
+    const names=new Map((resultModels??[]).map(m=>[m.id,m.public_name]));
+    const mapped:Record<string,Winner>={};
+    for(const r of resultRows??[])mapped[r.award_id]={model_id:r.model_id,model_name:names.get(r.model_id)??"LRML Model",metric_key:r.metric_key,score:r.score===null?null:Number(r.score),vote_count:r.vote_count===null?null:Number(r.vote_count),selection_note:r.selection_note};
+    if(active)setWinners(mapped);
+   }
    const uid=userData.user?.id??null;setUserId(uid);
    const choice=list.filter(a=>a.award_type==="peoples_choice"),ids=choice.map(a=>a.id);
    if(choice.length){
@@ -59,6 +72,7 @@ export default function AwardsPage(){
   <div className="flex flex-wrap items-center justify-between gap-3"><span className="text-xs font-black uppercase tracking-wide text-[#a56d20]">{a.award_type==="peoples_choice"?"People’s Choice · Public vote":"Officially judged award"}</span><span className="rounded-full bg-[#f5ead7] px-3 py-1 text-xs font-black uppercase text-[#70452d]">{a.status==="announced"?"Winner announced":a.status}</span></div>
   <h2 className="mt-3 text-xl font-black text-[#4b2b20]">{a.title}</h2>{a.description&&<p className="mt-3 text-sm leading-6 text-[#78675c]">{a.description}</p>}
   {a.award_type==="official_judged"&&<p className="mt-4 text-sm font-semibold text-[#70452d]">Winner determined by official competition results and judging. Public voting is not available for this award.</p>}
+  {a.status==="announced"&&winners[a.id]&&<section className="mt-5 rounded-xl border border-[#eadfcf] bg-[#fffaf2] p-5"><p className="text-xs font-black tracking-[0.18em] text-[#a56d20]">OFFICIAL LRML WINNER</p><h3 className="mt-2 text-2xl font-black text-[#4b2b20]">🏆 {winners[a.id].model_name}</h3><p className="mt-2 text-xs text-[#78675c]">{winners[a.id].metric_key.replaceAll("_"," ")}{winners[a.id].score!==null?" · Score "+Number(winners[a.id].score).toFixed(2):winners[a.id].vote_count!==null?" · "+winners[a.id].vote_count+" votes":""}</p>{winners[a.id].selection_note&&<p className="mt-3 text-sm leading-6 text-[#78675c]">{winners[a.id].selection_note}</p>}</section>}
   {a.award_type==="peoples_choice"&&a.status==="open"&&<section className="mt-5 border-t border-[#eadfcf] pt-5"><h3 className="font-extrabold text-[#4b2b20]">Cast your vote</h3><p className="mt-1 text-xs leading-5 text-[#78675c]">One vote per signed-in LRML account. Votes cannot be changed after submission.</p>
    {!userId&&<p className="mt-3 text-sm text-[#78675c]">Please <Link href="/register/" className="font-bold text-[#a56d20] underline">sign in</Link> before voting.</p>}
    <div className="mt-4 grid gap-3 sm:grid-cols-2">{models.map(m=><div key={m.id} className="flex items-center justify-between gap-3 rounded-xl border border-[#eadfcf] p-4"><span className="text-sm font-bold text-[#4b2b20]">{m.public_name}</span>{votes[a.id]===m.id?<span className="text-xs font-black text-[#a56d20]">Your vote</span>:<button disabled={!!votes[a.id]||busy===a.id||!userId} onClick={()=>void castVote(a,m)} className="rounded-lg bg-[#4b2b20] px-3 py-2 text-xs font-bold text-white disabled:opacity-40">{busy===a.id?"Submitting…":"Vote"}</button>}</div>)}</div>
