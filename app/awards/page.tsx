@@ -23,7 +23,7 @@ export default function AwardsPage(){
    const list=(awardRows??[]) as Award[];if(!active)return;setAwards(list);
    const uid=userData.user?.id??null;setUserId(uid);
    const choice=list.filter(a=>a.award_type==="peoples_choice"),ids=choice.map(a=>a.id);
-   if(choice.some(a=>a.status==="open")){
+   if(choice.length){
     const {data,error:e}=await db.from("models").select("id,public_name").eq("status","approved").eq("is_public",true).not("eligibility_verified_at","is",null).order("public_name");
     if(e)throw e;if(active)setModels((data??[]) as Model[]);
    }
@@ -32,7 +32,7 @@ export default function AwardsPage(){
     if(e)throw e;if(active){const mine:Record<string,string>={};for(const v of data??[])mine[v.award_id]=v.nominee_model_id;setVotes(mine);}
    }
    const closed=choice.filter(a=>a.status==="closed"||a.status==="announced");
-   const totals=await Promise.all(closed.map(async a=>{const {data,error:e}=await db.from("lrml_peoples_choice_results").select("nominee_model_id,nominee_name,vote_count").eq("award_id",a.id).order("vote_count",{ascending:false}).order("nominee_name");if(e)throw e;return [a.id,(data??[]) as Result[]] as const;}));
+   const totals=await Promise.all(closed.map(async a=>{const {data,error:e}=await db.from("award_vote_totals").select("nominee_model_id,vote_count").eq("award_id",a.id).order("vote_count",{ascending:false});if(e)throw e;const names=new Map((models).map(m=>[m.id,m.public_name]));return [a.id,(data??[]).map(row=>({...row,nominee_name:names.get(row.nominee_model_id)??"Model"})) as Result[]] as const;}));
    if(active)setResults(Object.fromEntries(totals));
   }catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load awards.");}
   finally{if(active)setLoading(false);}
