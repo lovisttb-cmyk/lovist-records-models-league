@@ -32,7 +32,7 @@ export default function AwardsPage(){
     if(e)throw e;if(active){const mine:Record<string,string>={};for(const v of data??[])mine[v.award_id]=v.nominee_model_id;setVotes(mine);}
    }
    const closed=choice.filter(a=>a.status==="closed"||a.status==="announced");
-   const totals=await Promise.all(closed.map(async a=>{const {data,error:e}=await db.rpc("lrml_get_peoples_choice_results",{p_award_id:a.id});if(e)throw e;return [a.id,(data??[]) as Result[]] as const;}));
+   const totals=await Promise.all(closed.map(async a=>{const {data,error:e}=await db.from("lrml_peoples_choice_results").select("nominee_model_id,nominee_name,vote_count").eq("award_id",a.id).order("vote_count",{ascending:false}).order("nominee_name");if(e)throw e;return [a.id,(data??[]) as Result[]] as const;}));
    if(active)setResults(Object.fromEntries(totals));
   }catch(e){if(active)setError(e instanceof Error?e.message:"Unable to load awards.");}
   finally{if(active)setLoading(false);}
