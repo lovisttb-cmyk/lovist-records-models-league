@@ -26,7 +26,7 @@ export default function CommissionerAwardsPage(){
     db.from("seasons").select("id,name").order("created_at",{ascending:false}),
     db.from("awards").select("id,season_id,title,description,status,award_type,opens_at,closes_at,announced_at,created_at").order("created_at",{ascending:false}),
     db.from("award_votes").select("award_id,nominee_model_id"),
-    db.from("models").select("id,public_name").eq("status","approved").eq("is_public",true).not("eligibility_verified_at","is",null)
+    db.from("models").select("id,public_name").eq("status","approved").eq("is_public",true)
    ]);
    if(s.error)throw s.error;if(a.error)throw a.error;if(v.error)throw v.error;if(m.error)throw m.error;
    setSeasons((s.data??[]) as Season[]);setAwards((a.data??[]) as Award[]);setVotes((v.data??[]) as Vote[]);setModels((m.data??[]) as Model[]);
