@@ -52,6 +52,11 @@ export default function StandingsPage() {
     (acc[key] ??= []).push(row);
     return acc;
   }, {});
+  for (const group of Object.values(groups)) {
+    group.sort((a, b) => Number(b.points) - Number(a.points)
+      || (Number(b.score_for) - Number(b.score_against)) - (Number(a.score_for) - Number(a.score_against))
+      || Number(b.score_for) - Number(a.score_for));
+  }
 
   return (
     <main className="min-h-screen bg-[#fffaf2]">
