@@ -10,7 +10,7 @@ type Fixture = {
   divisions: { name: string } | null;
   fixture_participants: { model_id: string; participant_slot: number }[];
 };
-type ModelOption = { id: string; public_name: string };
+type ModelOption = { id: string; public_name: string };\ntype JudgingCriterion = { criterion_key: string; weight: number };
 
 const criteria = [
   ["photogenic_score", "Photogenic / posing"],
@@ -25,7 +25,7 @@ export default function JudgeAssessmentPage() {
   const [checking, setChecking] = useState(true);
   const [authorized, setAuthorized] = useState(false);
   const [fixtures, setFixtures] = useState<Fixture[]>([]);
-  const [models, setModels] = useState<ModelOption[]>([]);
+  const [models, setModels] = useState<ModelOption[]>([]);\n  const [criterionWeights, setCriterionWeights] = useState<Record<string, number>>({});
   const [fixtureId, setFixtureId] = useState("");
   const [modelId, setModelId] = useState("");
   const [scores, setScores] = useState<Record<(typeof criteria)[number][0], string>>({
@@ -137,7 +137,7 @@ export default function JudgeAssessmentPage() {
       <section className="mx-auto max-w-5xl px-6 py-14">
         <p className="text-xs font-black tracking-[0.28em] text-[#d18a28]">OFFICIAL JUDGING WORKSPACE</p>
         <h1 className="mt-3 text-4xl font-black text-[#4b2b20]">Judge assessments</h1>
-        <p className="mt-4 max-w-2xl leading-7 text-[#78675c]">Submit six individual performance scores for a model participating in an active fixture. Each score is recorded on a 0–100 scale.</p>
+        <p className="mt-4 max-w-2xl leading-7 text-[#78675c]">Submit six individual performance scores for a model participating in an active fixture. Each raw score is recorded on a 0–100 scale; the approved weights are applied to season performance calculations.</p>
         {checking && <p className="mt-8 text-sm text-[#78675c]">Verifying judge access…</p>}
         {!checking && error && !authorized && <p role="alert" className="mt-8 rounded-xl border border-[#e8c8b9] bg-white p-5 text-sm text-[#8b3e25]">{error}</p>}
         {!checking && authorized && <div className="mt-8 rounded-2xl border border-[#eadfcf] bg-white p-6 md:p-8">
@@ -158,7 +158,7 @@ export default function JudgeAssessmentPage() {
               </label>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {criteria.map(([key, label]) => <label key={key} className="block text-sm font-bold text-[#4b2b20]">{label} <span className="font-normal text-[#8a786b]">(0–100)</span><input type="number" min="0" max="100" step="0.1" required value={scores[key]} onChange={(event) => setScores((current) => ({ ...current, [key]: event.target.value }))} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal" /></label>)}
+              {criteria.map(([key, label]) => <label key={key} className="block text-sm font-bold text-[#4b2b20]">{label} <span className="font-normal text-[#8a786b]">(0–100 · {criterionWeights[key] ?? 0}% weight)</span><input type="number" min="0" max="100" step="0.1" required value={scores[key]} onChange={(event) => setScores((current) => ({ ...current, [key]: event.target.value }))} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal" /></label>)}
             </div>
             <label className="block text-sm font-bold text-[#4b2b20]">Judge comments <span className="font-normal text-[#8a786b]">(optional, maximum 2,000 characters)</span><textarea value={comments} maxLength={2000} onChange={(event) => setComments(event.target.value)} rows={4} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal" /></label>
             {error && <p role="alert" className="rounded-xl border border-[#e8c8b9] bg-[#fff8f4] p-4 text-sm text-[#8b3e25]">{error}</p>}
