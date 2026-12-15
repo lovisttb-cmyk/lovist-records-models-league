@@ -116,6 +116,8 @@ export default function CommissionerDashboardPage() {
           </div>}
         </header>
 
+        {authorized && <div className="mt-6 flex flex-wrap gap-3"><Link href="/admin/seasons/" className="rounded-xl bg-[#4b2b20] px-5 py-3 text-sm font-bold text-white">Manage league seasons</Link></div>}
+
         {loading ? <div className="mt-10 rounded-2xl border border-[#eadfcf] bg-white p-8 text-[#78675c]">Verifying your LRML account permissions…</div>
         : !authorized ? <section className="mt-10 max-w-2xl rounded-2xl border border-[#eadfcf] bg-white p-8 shadow-sm">
           <h2 className="text-xl font-extrabold text-[#4b2b20]">Commissioner access required</h2>
