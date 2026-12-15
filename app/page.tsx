@@ -31,7 +31,7 @@ export default function Home() {
             <a href="/models/" className="hover:text-[#e87524]">Models</a>
             <a href="/fixtures/" className="hover:text-[#e87524]">Fixtures</a>
             <a href="/results/" className="hover:text-[#e87524]">Results</a>
-            <a href="/standings/" className="hover:text-[#e87524]">Standings</a><a href="/awards/" className="hover:text-[#e87524]">Awards</a><a href="/media/" className="hover:text-[#e87524]">Media</a>
+            <a href="/standings/" className="hover:text-[#e87524]">Standings</a><a href="/judging/" className="hover:text-[#e87524]">Judging standard</a><a href="/awards/" className="hover:text-[#e87524]">Awards</a><a href="/media/" className="hover:text-[#e87524]">Media</a>
             <a href="/judge/" className="hover:text-[#e87524]">Judge portal</a>
             <a href="#about" className="hover:text-[#e87524]">About</a>
             <a href="#platform" className="hover:text-[#e87524]">The platform</a>
