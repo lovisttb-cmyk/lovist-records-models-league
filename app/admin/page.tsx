@@ -116,7 +116,7 @@ export default function CommissionerDashboardPage() {
           </div>}
         </header>
 
-        {authorized && <div className="mt-6 flex flex-wrap gap-3"><Link href="/admin/seasons/" className="rounded-xl bg-[#4b2b20] px-5 py-3 text-sm font-bold text-white">Manage league seasons</Link><Link href="/admin/divisions/" className="rounded-xl border border-[#d8c8b5] bg-white px-5 py-3 text-sm font-bold text-[#4b2b20]">Assign models to divisions</Link></div>}
+        {authorized && <div className="mt-6 flex flex-wrap gap-3"><Link href="/admin/seasons/" className="rounded-xl bg-[#4b2b20] px-5 py-3 text-sm font-bold text-white">Manage league seasons</Link><Link href="/admin/divisions/" className="rounded-xl border border-[#d8c8b5] bg-white px-5 py-3 text-sm font-bold text-[#4b2b20]">Assign models to divisions</Link><Link href="/admin/fixtures/" className="rounded-xl border border-[#d8c8b5] bg-white px-5 py-3 text-sm font-bold text-[#4b2b20]">Generate fixtures</Link></div>}
 
         {loading ? <div className="mt-10 rounded-2xl border border-[#eadfcf] bg-white p-8 text-[#78675c]">Verifying your LRML account permissions…</div>
         : !authorized ? <section className="mt-10 max-w-2xl rounded-2xl border border-[#eadfcf] bg-white p-8 shadow-sm">
