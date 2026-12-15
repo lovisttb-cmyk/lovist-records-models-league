@@ -9,6 +9,8 @@ using (
     where p.id = (select auth.uid())
       and p.account_role = 'commissioner'::public.lrml_account_role
   )
+  and status = 'approved'::public.lrml_model_status
+  and eligibility_verified_at is not null
 );
 
 create policy "Commissioners can read all division memberships"
