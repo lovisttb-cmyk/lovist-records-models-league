@@ -65,7 +65,7 @@ const improvements:Candidate[]=[];
 for(const [id,list] of byModel){
 list.sort((a,b)=>(order.get(a.season_id)??0)-(order.get(b.season_id)??0));
 const index=list.findIndex(row=>row.season_id===selected.season_id);
-if(index>0){const current=list[index];const previous=list[index-1];improvements.push({id,name:current.public_name,score:Number(current.weighted_score)-Number(previous.weighted_score),votes:null,gender:current.gender_category});}
+if(index>0){const current=list[index];const previous=list[index-1];const gain=Number(current.weighted_score)-Number(previous.weighted_score);if(gain>0)improvements.push({id,name:current.public_name,score:gain,votes:null,gender:current.gender_category});}
 }
 improvements.sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity));
 if(active)setCandidates(improvements);
@@ -88,7 +88,7 @@ const {error}=await getSupabaseBrowserClient().rpc("lrml_select_award_winner",{p
 const chosen=candidates.find(c=>c.id===modelId);setCurrent({award_id:selected.id,model_id:modelId,metric_key:metric,score:chosen?.score??null,vote_count:chosen?.votes??null,selection_note:note.trim()||null});setCurrentName(chosen?.name??"Selected model");setNotice("Award winner saved. Return to Awards administration to announce it.");await loadAwards();
 }catch(e){setError(e instanceof Error?e.message:"Could not save award winner.");}finally{setBusy(false);}
 }
-const metricDescription=metric==="most_improved"?"This compares each model’s final weighted score with that model’s preceding season that also has a final score. The greatest positive or negative change ranks highest; tied improvements block announcement.":metric==="peoples_choice"?"Only the unique highest public vote total can be selected. Ties block announcement.":"Only models with a Final judging score are eligible. The database validates the score and award metric.";
+const metricDescription=metric==="most_improved"?"This compares each model’s final weighted score with that model’s preceding season that also has a final score. Only positive improvement qualifies; the greatest gain ranks highest and tied improvements block announcement.":metric==="peoples_choice"?"Only the unique highest public vote total can be selected. Ties block announcement.":"Only models with a Final judging score are eligible. The database validates the score and award metric.";
 return <main className="min-h-screen bg-[#fffaf2] px-4 py-8 text-[#211a17] sm:px-6 lg:px-8"><div className="mx-auto max-w-5xl">
 <Link href="/admin/awards/" className="text-xs font-black tracking-[0.2em] text-[#a56d20]">LOVIST RECORDS · AWARDS ADMINISTRATION</Link>
 <p className="mt-8 text-xs font-bold tracking-[0.2em] text-[#d87925]">OFFICIAL WINNER SELECTION</p><h1 className="mt-2 text-3xl font-black text-[#4b2b20] sm:text-4xl">Award results</h1>
