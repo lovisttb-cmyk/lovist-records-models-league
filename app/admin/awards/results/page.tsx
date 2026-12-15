@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Award={id:string;season_id:string|null;title:string;award_type:"official_judged"|"peoples_choice";status:string};
-type Score={model_id:string;public_name:string;gender_category:string|null;weighted_score:number;runway_avg:number;photogenic_avg:number;commercial_avg:number;creativity_avg:number;is_final:boolean};
+type Score={season_id:string;model_id:string;public_name:string;gender_category:string|null;weighted_score:number;runway_avg:number;photogenic_avg:number;commercial_avg:number;creativity_avg:number;is_final:boolean};
+type Season={id:string;starts_at:string|null;created_at:string};
 type Candidate={id:string;name:string;score:number|null;votes:number|null;gender:string|null};
 type Result={award_id:string;model_id:string;metric_key:string;score:number|null;vote_count:number|null;selection_note:string|null};
 type Metric="model_of_year"|"best_male_model"|"best_female_model"|"best_runway"|"most_photogenic"|"best_commercial"|"best_creative"|"most_improved"|"peoples_choice";
@@ -16,7 +17,7 @@ const metrics:{value:Metric;label:string}[]=[
 {value:"most_photogenic",label:"Most Photogenic — highest Photogenic / Posing average"},
 {value:"best_commercial",label:"Best Commercial Model — highest Commercial Modelling average"},
 {value:"best_creative",label:"Best Creative Model — highest Creativity average"},
-{value:"most_improved",label:"Most Improved Model — documented Commissioner selection"},
+{value:"most_improved",label:"Most Improved Model — greatest gain vs previous comparable season"},
 {value:"peoples_choice",label:"People’s Choice — highest public vote total"}
 ];
 const inputClass="mt-2 w-full rounded-xl border border-[#dfd2c2] bg-white px-4 py-3 text-sm text-[#35271f]";
@@ -52,8 +53,22 @@ const ids=(totals??[]).map(t=>t.nominee_model_id);
 if(ids.length){const {data:models,error:me}=await db.from("models").select("id,public_name,gender_category").in("id",ids);if(me)throw me;const map=new Map((models??[]).map(m=>[m.id,m]));if(active)setCandidates((totals??[]).map(t=>({id:t.nominee_model_id,name:map.get(t.nominee_model_id)?.public_name??"Model",score:null,votes:Number(t.vote_count),gender:map.get(t.nominee_model_id)?.gender_category??null})));}
 }else if(selected.season_id){
 if(metric==="most_improved"){
-const {data:members,error:e}=await db.from("division_memberships").select("model_id").eq("season_id",selected.season_id);if(e)throw e;
-const ids=[...new Set((members??[]).map(m=>m.model_id))];if(ids.length){const {data:models,error:me}=await db.from("models").select("id,public_name,gender_category").in("id",ids);if(me)throw me;if(active)setCandidates((models??[]).map(m=>({id:m.id,name:m.public_name,score:null,votes:null,gender:m.gender_category})));}
+const [scoreResult,seasonResult]=await Promise.all([
+db.from("lrml_final_model_judging_scores").select("season_id,model_id,public_name,gender_category,weighted_score,is_final").eq("is_final",true),
+db.from("seasons").select("id,starts_at,created_at")
+]);
+if(scoreResult.error)throw scoreResult.error;if(seasonResult.error)throw seasonResult.error;
+const order=new Map((seasonResult.data??[]).map((s:Season)=>[s.id,new Date(s.starts_at??s.created_at).getTime()]));
+const byModel=new Map<string,Score[]>();
+for(const row of (scoreResult.data??[]) as Score[]){const list=byModel.get(row.model_id)??[];list.push(row);byModel.set(row.model_id,list);}
+const improvements:Candidate[]=[];
+for(const [id,list] of byModel){
+list.sort((a,b)=>(order.get(a.season_id)??0)-(order.get(b.season_id)??0));
+const index=list.findIndex(row=>row.season_id===selected.season_id);
+if(index>0){const current=list[index];const previous=list[index-1];improvements.push({id,name:current.public_name,score:Number(current.weighted_score)-Number(previous.weighted_score),votes:null,gender:current.gender_category});}
+}
+improvements.sort((a,b)=>(b.score??-Infinity)-(a.score??-Infinity));
+if(active)setCandidates(improvements);
 }else{
 const {data:scores,error:e}=await db.from("lrml_final_model_judging_scores").select("model_id,public_name,gender_category,weighted_score,runway_avg,photogenic_avg,commercial_avg,creativity_avg,is_final").eq("season_id",selected.season_id).eq("is_final",true);if(e)throw e;
 const key=metric==="best_runway"?"runway_avg":metric==="most_photogenic"?"photogenic_avg":metric==="best_commercial"?"commercial_avg":metric==="best_creative"?"creativity_avg":"weighted_score";
@@ -68,16 +83,16 @@ useEffect(()=>{if(candidates.length&&!candidates.some(c=>c.id===modelId))setMode
 async function saveWinner(){
 if(!selected||!modelId)return;setBusy(true);setError("");setNotice("");
 try{
-if(metric==="most_improved"&&!note.trim())throw new Error("Add a documented rationale for the Most Improved selection.");
+
 const {error}=await getSupabaseBrowserClient().rpc("lrml_select_award_winner",{p_award_id:selected.id,p_model_id:modelId,p_metric_key:metric,p_selection_note:note.trim()||null});if(error)throw error;
 const chosen=candidates.find(c=>c.id===modelId);setCurrent({award_id:selected.id,model_id:modelId,metric_key:metric,score:chosen?.score??null,vote_count:chosen?.votes??null,selection_note:note.trim()||null});setCurrentName(chosen?.name??"Selected model");setNotice("Award winner saved. Return to Awards administration to announce it.");await loadAwards();
 }catch(e){setError(e instanceof Error?e.message:"Could not save award winner.");}finally{setBusy(false);}
 }
-const metricDescription=metric==="most_improved"?"The Commissioner selects this award manually and records season-to-season evidence.":metric==="peoples_choice"?"Only the unique highest public vote total can be selected. Ties block announcement.":"Only models with a Final judging score are eligible. The database validates the score and award metric.";
+const metricDescription=metric==="most_improved"?"This compares each model’s final weighted score with that model’s preceding season that also has a final score. The greatest positive or negative change ranks highest; tied improvements block announcement.":metric==="peoples_choice"?"Only the unique highest public vote total can be selected. Ties block announcement.":"Only models with a Final judging score are eligible. The database validates the score and award metric.";
 return <main className="min-h-screen bg-[#fffaf2] px-4 py-8 text-[#211a17] sm:px-6 lg:px-8"><div className="mx-auto max-w-5xl">
 <Link href="/admin/awards/" className="text-xs font-black tracking-[0.2em] text-[#a56d20]">LOVIST RECORDS · AWARDS ADMINISTRATION</Link>
 <p className="mt-8 text-xs font-bold tracking-[0.2em] text-[#d87925]">OFFICIAL WINNER SELECTION</p><h1 className="mt-2 text-3xl font-black text-[#4b2b20] sm:text-4xl">Award results</h1>
-<p className="mt-3 max-w-3xl text-sm leading-6 text-[#78675c]">Select a winner only after the award is closed. Official judged awards use final judging metrics; People’s Choice uses the unique highest public vote total. Most Improved requires a documented Commissioner rationale.</p>
+<p className="mt-3 max-w-3xl text-sm leading-6 text-[#78675c]">Select a winner only after the award is closed. Official judged awards use final judging metrics; People’s Choice uses the unique highest public vote total. Most Improved compares final weighted scores across consecutive completed seasons.</p>
 {loading?<p className="mt-8 rounded-2xl border border-[#eadfcf] bg-white p-8">Verifying Commissioner access…</p>:!authorized?<section className="mt-8 rounded-2xl border border-[#eadfcf] bg-white p-8"><h2 className="font-extrabold text-[#4b2b20]">Commissioner access required</h2><Link href="/register/" className="mt-4 inline-flex rounded-xl bg-[#4b2b20] px-5 py-3 text-sm font-bold text-white">Sign in to LRML</Link></section>:<>
 {error&&<p role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}{notice&&<p role="status" className="mt-5 rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-800">{notice}</p>}
 <section className="mt-7 rounded-2xl border border-[#eadfcf] bg-white p-6 sm:p-8">
