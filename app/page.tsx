@@ -31,7 +31,7 @@ export default function Home() {
             <a href="#about" className="hover:text-[#e87524]">About</a>
             <a href="#platform" className="hover:text-[#e87524]">The platform</a>
           </nav>
-          <span className="rounded-full border border-[#e8d8bb] px-4 py-2 text-xs font-bold text-[#795a3e]">COMING SOON</span>
+          <a href="/register/" className="rounded-full bg-[#e87524] px-5 py-3 text-xs font-black text-white transition hover:bg-[#cf641d]">REGISTER / SIGN IN</a>
         </div>
       </header>
 
