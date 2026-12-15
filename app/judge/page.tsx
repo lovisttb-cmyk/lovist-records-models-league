@@ -56,7 +56,10 @@ export default function JudgeAssessmentPage() {
         if (profile?.account_role !== "judge" || !judge?.is_active) {
           throw new Error("This area is available only to judges whose LRML judging access has been activated.");
         }
+        const { data: weightRows, error: weightError } = await supabase.from("lrml_judging_criteria").select("criterion_key,weight").order("display_order");
+        if (weightError) throw weightError;
         if (!active) return;
+        setCriterionWeights(Object.fromEntries(((weightRows ?? []) as JudgingCriterion[]).map((row) => [row.criterion_key, Number(row.weight)])));
         setAuthorized(true);
         const { data: assignments, error: assignmentError } = await supabase
           .from("fixture_judge_assignments")
