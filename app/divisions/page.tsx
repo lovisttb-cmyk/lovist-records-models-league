@@ -59,7 +59,9 @@ export default function DivisionsPage() {
           Explore the six levels of the Lovist Records Model&apos;s League. Each division is planned for ten model places. Official memberships and standings will appear as seasons are established.
         </p>
 
-        {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading divisions…</p>}
+        <div className="mt-9 overflow-hidden rounded-2xl border border-[#24415f]"><img src="/lrml-fashion-editorial.svg" alt="LRML fashion editorial campaign illustration" className="max-h-[340px] w-full object-cover object-center" /></div>
+
+        {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading divisions…</p>
         {error && <p role="alert" className="mt-10 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">Divisions could not be loaded. {error}</p>}
 
         {!loading && !error && (
