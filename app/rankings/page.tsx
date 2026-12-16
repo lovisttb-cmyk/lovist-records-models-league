@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -102,6 +103,7 @@ export default function RankingsPage() {
           <p className="text-xs font-black tracking-[0.25em] text-[#f0c75d]">OFFICIAL LEAGUE PERFORMANCE</p>
           <h1 className="mt-3 text-4xl font-black sm:text-5xl">Performance Rankings</h1>
           <p className="mt-4 max-w-3xl text-sm leading-7 text-[#a9bfd8]">Compare official match performance within each LRML division and season. Rankings are calculated from published league standings—not private judging assessments.</p>
+      <LrmlEditorialBanner variant="rankings" />
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 py-10">
