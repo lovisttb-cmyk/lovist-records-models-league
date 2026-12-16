@@ -101,7 +101,8 @@ export default function ModelOnboardingPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const applicationReviewed = Boolean(application && application.status !== "pending");
+  const modelApplication = application?.requested_account_type === "model" ? application : null;
+  const applicationReviewed = Boolean(modelApplication && modelApplication.status !== "pending");
   const profileComplete = Boolean(model?.public_name.trim() && model.country?.trim() && model.gender_category);
   const hasImage = portfolio.some((item) => item.media_type === "image");
   const approved = model?.status === "approved";
@@ -109,7 +110,7 @@ export default function ModelOnboardingPage() {
   const published = Boolean(model?.is_public);
   const steps = [
     { title: "Confirm your email address", done: emailConfirmed, detail: emailConfirmed ? "Your sign-in email is confirmed." : "Use the confirmation link sent to your email address." },
-    { title: "Commissioner application review", done: applicationReviewed, detail: application ? application.status === "pending" ? "Your application has been received and is awaiting Commissioner review." : application.status === "approved" ? "Your model application has been approved. Your model profile is being prepared." : application.status === "ineligible" ? "Your application was marked ineligible. Review the status shown above and contact the Commissioner if you believe this is incorrect." : "Your application was not approved. Contact the Commissioner if you need clarification." : "No model application is linked to this account yet. Submit a Model Applicant registration to begin." },
+    { title: "Commissioner application review", done: applicationReviewed, detail: modelApplication ? modelApplication.status === "pending" ? "Your model application has been received and is awaiting Commissioner review." : modelApplication.status === "approved" ? "Your model application has been approved. Your model profile is being prepared." : modelApplication.status === "ineligible" ? "Your model application was marked ineligible. Review the status shown above and contact the Commissioner if you believe this is incorrect." : "Your model application was not approved. Contact the Commissioner if you need clarification." : "No model application is linked to this account yet. Submit a Model Applicant registration to begin." },
     { title: "Complete your model profile", done: profileComplete, detail: "Add your professional model name, country and gender category.", href: "/model/profile/", action: "Edit profile" },
     { title: "Add portfolio photography", done: hasImage, detail: "Upload at least one image. New portfolio items remain private until you choose to publish them.", href: "/model/profile/", action: "Manage portfolio" },
     { title: "League participation approval", done: Boolean(approved), detail: model ? `Current participation status: ${model.status}. Only the Commissioner can approve participation.` : "Available after your model record has been created." },
