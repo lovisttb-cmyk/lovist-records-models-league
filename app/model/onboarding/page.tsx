@@ -15,6 +15,7 @@ type ModelRecord = {
   is_public: boolean;
 };
 type PortfolioSummary = { media_type: string; is_public: boolean };
+type ApplicationRecord = { requested_account_type: string; status: "pending" | "ineligible" | "approved" | "rejected"; created_at: string; reviewed_at: string | null };
 
 function Step({ done, title, detail, href, action }: {
   done: boolean; title: string; detail: string; href?: string; action?: string;
@@ -43,6 +44,7 @@ export default function ModelOnboardingPage() {
   const [email, setEmail] = useState("");
   const [emailConfirmed, setEmailConfirmed] = useState(false);
   const [requestedType, setRequestedType] = useState("");
+  const [application, setApplication] = useState<ApplicationRecord | null>(null);
   const [model, setModel] = useState<ModelRecord | null>(null);
   const [portfolio, setPortfolio] = useState<PortfolioSummary[]>([]);
   const [error, setError] = useState("");
@@ -56,18 +58,29 @@ export default function ModelOnboardingPage() {
       if (authError) throw authError;
       if (!auth.user) {
         setEmail("");
+        setApplication(null);
         setModel(null);
         setPortfolio([]);
         return;
       }
       setEmail(auth.user.email ?? "");
       setEmailConfirmed(Boolean(auth.user.email_confirmed_at));
-      setRequestedType(typeof auth.user.user_metadata?.requested_account_type === "string" ? auth.user.user_metadata.requested_account_type : "");
-      const { data: record, error: modelError } = await db.from("models")
-        .select("id,public_name,biography,country,gender_category,status,eligibility_verified_at,is_public")
-        .eq("user_id", auth.user.id)
-        .maybeSingle();
+      const metadataType = typeof auth.user.user_metadata?.requested_account_type === "string" ? auth.user.user_metadata.requested_account_type : "";
+      const [{ data: applicationRecord, error: applicationError }, { data: record, error: modelError }] = await Promise.all([
+        db.from("registration_applications")
+          .select("requested_account_type,status,created_at,reviewed_at")
+          .eq("user_id", auth.user.id)
+          .maybeSingle(),
+        db.from("models")
+          .select("id,public_name,biography,country,gender_category,status,eligibility_verified_at,is_public")
+          .eq("user_id", auth.user.id)
+          .maybeSingle(),
+      ]);
+      if (applicationError) throw applicationError;
       if (modelError) throw modelError;
+      const applicationData = (applicationRecord ?? null) as ApplicationRecord | null;
+      setApplication(applicationData);
+      setRequestedType(applicationData?.requested_account_type ?? metadataType);
       if (!record) {
         setModel(null);
         setPortfolio([]);
@@ -88,6 +101,7 @@ export default function ModelOnboardingPage() {
 
   useEffect(() => { void load(); }, [load]);
 
+  const applicationReviewed = Boolean(application && application.status !== "pending");
   const profileComplete = Boolean(model?.public_name.trim() && model.country?.trim() && model.gender_category);
   const hasImage = portfolio.some((item) => item.media_type === "image");
   const approved = model?.status === "approved";
@@ -95,7 +109,7 @@ export default function ModelOnboardingPage() {
   const published = Boolean(model?.is_public);
   const steps = [
     { title: "Confirm your email address", done: emailConfirmed, detail: emailConfirmed ? "Your sign-in email is confirmed." : "Use the confirmation link sent to your email address." },
-    { title: "Commissioner application review", done: Boolean(model), detail: model ? "Your model record has been created following application review." : "Your model profile is created after the Commissioner approves your model application." },
+    { title: "Commissioner application review", done: applicationReviewed, detail: application ? application.status === "pending" ? "Your application has been received and is awaiting Commissioner review." : application.status === "approved" ? "Your model application has been approved. Your model profile is being prepared." : application.status === "ineligible" ? "Your application was marked ineligible. Review the status shown above and contact the Commissioner if you believe this is incorrect." : "Your application was not approved. Contact the Commissioner if you need clarification." : "No model application is linked to this account yet. Submit a Model Applicant registration to begin." },
     { title: "Complete your model profile", done: profileComplete, detail: "Add your professional model name, country and gender category.", href: "/model/profile/", action: "Edit profile" },
     { title: "Add portfolio photography", done: hasImage, detail: "Upload at least one image. New portfolio items remain private until you choose to publish them.", href: "/model/profile/", action: "Manage portfolio" },
     { title: "League participation approval", done: Boolean(approved), detail: model ? `Current participation status: ${model.status}. Only the Commissioner can approve participation.` : "Available after your model record has been created." },
@@ -129,6 +143,13 @@ export default function ModelOnboardingPage() {
             <div className="mt-6 h-2 overflow-hidden rounded-full bg-[#081426]"><div className="h-full rounded-full bg-[#00d9ff] transition-all" style={{ width: `${completed / steps.length * 100}%` }} /></div>
             {model && <p className="mt-4 text-sm text-[#a9bfd8]">Model record: <strong className="text-[#eaf2fc]">{model.public_name}</strong> · <span className="capitalize">{model.status}</span> · {portfolio.length} portfolio item(s)</p>}
           </section>
+
+          {application && <section className="mt-6 rounded-2xl border border-[#24415f] bg-[#10233d] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-extrabold text-[#eaf2fc]">Registration application</h2><span className={`rounded-full px-3 py-1 text-xs font-black uppercase ${application.status === "approved" ? "bg-[#00d9ff]/15 text-[#00d9ff]" : application.status === "pending" ? "bg-[#ffb52e]/15 text-[#ffb52e]" : "bg-[#e87979]/15 text-[#ffb4b4]"}`}>{application.status}</span></div>
+            <p className="mt-3 text-sm leading-6 text-[#a9bfd8]">Requested access: <strong className="capitalize text-[#eaf2fc]">{application.requested_account_type.replaceAll("_", " ")}</strong></p>
+            <p className="mt-1 text-xs text-[#7892ad]">Submitted {new Date(application.created_at).toLocaleDateString()}{application.reviewed_at && " · Reviewed " + new Date(application.reviewed_at).toLocaleDateString()}</p>
+            <p className="mt-3 text-sm leading-6 text-[#a9bfd8]">{application.status === "pending" ? "The Commissioner has not completed the review. Your requested role does not grant league permissions while the application is pending." : application.status === "approved" ? "Your application has been approved. Any role-specific access and model participation steps remain subject to the league's separate controls." : application.status === "ineligible" ? "The application is marked ineligible. You may contact the LRML Commissioner for clarification." : "The application was rejected. You may contact the LRML Commissioner for clarification."}</p>
+          </section>}
 
           {!model && <section className="mt-6 rounded-2xl border border-[#ffb52e]/30 bg-[#10233d] p-5">
             <h2 className="font-extrabold text-[#ffb52e]">Your model profile is awaiting creation</h2>
