@@ -5,11 +5,11 @@ import { useEffect, useState } from "react";
 import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-const milestones = [
-  { date: "1 January 2027", time: "00:00", title: "Model registration opens", detail: "Eligible applicants can begin submitting model applications.", phase: "Registration" },
-  { date: "31 January 2027", time: "12:00", title: "Model registration closes", detail: "The scheduled closing point for the inaugural-season application window.", phase: "Registration" },
-  { date: "10 February 2027", time: "16:00", title: "Competition begins", detail: "Scheduled start of LRML 2027 – Inaugural Season.", phase: "Competition" },
-  { date: "31 May 2027", time: "17:00", title: "Competition concludes", detail: "Scheduled end of the inaugural competition period.", phase: "Competition" },
+const fallbackMilestones = [
+  { date: "1 January 2027 · 00:00 WAT", title: "Model registration opens", detail: "Scheduled opening of the inaugural-season application window.", phase: "Registration" },
+  { date: "31 January 2027 · 12:00 WAT", title: "Model registration closes", detail: "Scheduled closing point for the inaugural-season application window.", phase: "Registration" },
+  { date: "10 February 2027 · 16:00 WAT", title: "Competition begins", detail: "Scheduled start of LRML 2027 – Inaugural Season.", phase: "Competition" },
+  { date: "31 May 2027 · 17:00 WAT", title: "Competition concludes", detail: "Scheduled end of the inaugural competition period.", phase: "Competition" },
 ];
 
 type Season = { id: string; name: string; status: string; registration_opens_at: string | null; registration_closes_at: string | null; starts_at: string | null; ends_at: string | null };
@@ -46,6 +46,12 @@ export default function SeasonCalendarPage() {
   }, []);
 
   const isRegistrationOpen = season?.status === "registration";
+  const milestones = season ? [
+    { date: formatDate(season.registration_opens_at), title: "Model registration opens", detail: "Opening of the inaugural-season application window.", phase: "Registration" },
+    { date: formatDate(season.registration_closes_at), title: "Model registration closes", detail: "Closing point for the inaugural-season application window.", phase: "Registration" },
+    { date: formatDate(season.starts_at), title: "Competition begins", detail: "Start of LRML 2027 – Inaugural Season.", phase: "Competition" },
+    { date: formatDate(season.ends_at), title: "Competition concludes", detail: "End of the inaugural competition period.", phase: "Competition" },
+  ] : fallbackMilestones;
 
   return (
     <main className="min-h-screen bg-[#081426] text-[#eaf2fc]">
@@ -75,7 +81,7 @@ export default function SeasonCalendarPage() {
         <LrmlEditorialBanner variant="fixtures" />
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-xs font-black tracking-[0.22em] text-[#ffb52e]">2027 · INAUGURAL SEASON</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Important dates</h2></div>
-          <span className="rounded-full border border-[#24415f] bg-[#10233d] px-4 py-2 text-xs font-bold text-[#a9bfd8]">All times WAT (UTC+1)</span>
+          <span className="rounded-full border border-[#24415f] bg-[#10233d] px-4 py-2 text-xs font-bold text-[#a9bfd8]">Times are displayed in West Africa Time (UTC+1)</span>
         </div>
 
         <ol className="relative ml-3 border-l border-[#00d9ff]/40">
