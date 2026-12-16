@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -93,6 +94,7 @@ export default function HistoryPage() {
           <p className="text-xs font-black tracking-[0.28em] text-[#ffb52e]">THE LEAGUE RECORD</p>
           <h1 className="mt-3 text-4xl font-black sm:text-5xl">Season History & Archive</h1>
           <p className="mt-5 max-w-3xl text-sm leading-7 text-[#a9bfd8]">A permanent record of completed LRML seasons: final division tables, official results, confirmed movements and announced award winners. Historical records are displayed from the league database and are not editable here.</p>
+      <LrmlEditorialBanner variant="history" />
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 py-12">
