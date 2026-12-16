@@ -72,38 +72,38 @@ export default function ModelCareerPage() {
   }, [rows]);
 
   return (
-    <main className="min-h-screen bg-[#fffaf2] text-[#211a17]">
-      <header className="border-b border-[#eadfcf] bg-white px-5 py-5">
+    <main className="min-h-screen bg-[#081426] text-[#eaf2fc]">
+      <header className="border-b border-[#24415f] bg-[#10233d] px-5 py-5">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <Link href="/" className="font-black tracking-[0.18em] text-[#4b2b20]">LOVIST RECORDS · LRML</Link>
-          <Link href="/models/" className="text-sm font-semibold text-[#a56d20]">All models</Link>
+          <Link href="/" className="font-black tracking-[0.18em] text-[#eaf2fc]">LOVIST RECORDS · LRML</Link>
+          <Link href="/models/" className="text-sm font-semibold text-[#ffb52e]">All models</Link>
         </div>
       </header>
       <section className="mx-auto max-w-5xl px-5 py-12">
-        <p className="text-xs font-black tracking-[0.25em] text-[#d18a28]">OFFICIAL MODEL RECORD</p>
-        <h1 className="mt-3 text-4xl font-black text-[#4b2b20]">Career Statistics</h1>
-        {loading && <p className="mt-8 text-sm text-[#78675c]">Loading official career record…</p>}
-        {error && <p role="alert" className="mt-8 rounded-xl border border-[#e8c8b9] bg-white p-5 text-sm text-[#8b3e25]">{error}</p>}
+        <p className="text-xs font-black tracking-[0.25em] text-[#ffb52e]">OFFICIAL MODEL RECORD</p>
+        <h1 className="mt-3 text-4xl font-black text-[#eaf2fc]">Career Statistics</h1>
+        {loading && <p className="mt-8 text-sm text-[#a9bfd8]">Loading official career record…</p>}
+        {error && <p role="alert" className="mt-8 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">{error}</p>}
         {!loading && !error && <>
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-2xl font-black text-[#4b2b20]">{modelName}</h2>
-            <Link href={`/models/profile?id=${encodeURIComponent(new URLSearchParams(window.location.search).get("id") ?? "")}`} className="text-sm font-bold text-[#a56d20]">View model profile</Link>
+            <h2 className="text-2xl font-black text-[#eaf2fc]">{modelName}</h2>
+            <Link href={`/models/profile?id=${encodeURIComponent(new URLSearchParams(window.location.search).get("id") ?? "")}`} className="text-sm font-bold text-[#ffb52e]">View model profile</Link>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
               ["Appearances", totals.played], ["Wins", totals.wins], ["Points", totals.points], ["Win rate", totals.played ? `${Math.round(totals.wins / totals.played * 100)}%` : "—"],
               ["Draws", totals.draws], ["Losses", totals.losses], ["Scores for", totals.scored.toFixed(1)], ["Scores against", totals.conceded.toFixed(1)],
-            ].map(([label, value]) => <div key={label} className="rounded-2xl border border-[#eadfcf] bg-white p-5"><p className="text-xs font-bold uppercase tracking-wide text-[#8a786b]">{label}</p><p className="mt-2 text-2xl font-black text-[#4b2b20]">{value}</p></div>)}
+            ].map(([label, value]) => <div key={label} className="rounded-2xl border border-[#24415f] bg-[#10233d] p-5"><p className="text-xs font-bold uppercase tracking-wide text-[#8ca9c8]">{label}</p><p className="mt-2 text-2xl font-black text-[#eaf2fc]">{value}</p></div>)}
           </div>
           <section className="mt-12">
-            <h3 className="text-2xl font-black text-[#4b2b20]">Season-by-season record</h3>
-            {!rows.length ? <p className="mt-4 rounded-xl border border-dashed border-[#d8c8b5] bg-white p-7 text-sm text-[#78675c]">No official league standings have been recorded for this model yet. Career statistics will appear after the model participates in a season with published standings.</p> :
-              <div className="mt-5 space-y-6">{seasons.map(season => <article key={season.id} className="overflow-hidden rounded-2xl border border-[#eadfcf] bg-white">
-                <div className="bg-[#4b2b20] px-5 py-4 text-white"><h4 className="font-black">{season.records[0].seasons?.name ?? "LRML Season"}</h4></div>
-                <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#f4eadb] text-[#4b2b20]"><tr>{["Division","P","W","D","L","SF","SA","Pts"].map(h => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead><tbody>{season.records.map(r => <tr key={r.id} className="border-t border-[#f0e7da]"><td className="px-4 py-3 font-bold">{r.divisions?.name ?? "Division"}</td><td className="px-4 py-3">{r.played}</td><td className="px-4 py-3">{r.wins}</td><td className="px-4 py-3">{r.draws}</td><td className="px-4 py-3">{r.losses}</td><td className="px-4 py-3">{Number(r.score_for).toFixed(1)}</td><td className="px-4 py-3">{Number(r.score_against).toFixed(1)}</td><td className="px-4 py-3 font-black text-[#4b2b20]">{r.points}</td></tr>)}</tbody></table></div>
+            <h3 className="text-2xl font-black text-[#eaf2fc]">Season-by-season record</h3>
+            {!rows.length ? <p className="mt-4 rounded-xl border border-dashed border-[#355675] bg-[#10233d] p-7 text-sm text-[#a9bfd8]">No official league standings have been recorded for this model yet. Career statistics will appear after the model participates in a season with published standings.</p> :
+              <div className="mt-5 space-y-6">{seasons.map(season => <article key={season.id} className="overflow-hidden rounded-2xl border border-[#24415f] bg-[#10233d]">
+                <div className="bg-[#10233d] px-5 py-4 text-white"><h4 className="font-black">{season.records[0].seasons?.name ?? "LRML Season"}</h4></div>
+                <div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#173553] text-[#eaf2fc]"><tr>{["Division","P","W","D","L","SF","SA","Pts"].map(h => <th key={h} className="px-4 py-3">{h}</th>)}</tr></thead><tbody>{season.records.map(r => <tr key={r.id} className="border-t border-[#24415f]"><td className="px-4 py-3 font-bold">{r.divisions?.name ?? "Division"}</td><td className="px-4 py-3">{r.played}</td><td className="px-4 py-3">{r.wins}</td><td className="px-4 py-3">{r.draws}</td><td className="px-4 py-3">{r.losses}</td><td className="px-4 py-3">{Number(r.score_for).toFixed(1)}</td><td className="px-4 py-3">{Number(r.score_against).toFixed(1)}</td><td className="px-4 py-3 font-black text-[#eaf2fc]">{r.points}</td></tr>)}</tbody></table></div>
               </article>)}</div>}
           </section>
-          <p className="mt-8 text-xs leading-6 text-[#8a786b]">Statistics are calculated from official LRML league standings. Only approved public model records are displayed. Historical totals may change if an authorised correction is made to official competition records.</p>
+          <p className="mt-8 text-xs leading-6 text-[#8ca9c8]">Statistics are calculated from official LRML league standings. Only approved public model records are displayed. Historical totals may change if an authorised correction is made to official competition records.</p>
         </>}
       </section>
     </main>
