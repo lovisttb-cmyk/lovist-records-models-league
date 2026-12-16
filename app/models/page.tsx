@@ -44,49 +44,49 @@ export default function ModelsPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#fffaf2]">
-      <header className="border-b border-[#eadfcf] bg-white px-6 py-5">
+    <main className="min-h-screen bg-[#081426]">
+      <header className="border-b border-[#24415f] bg-[#10233d] px-6 py-5">
         <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <Link href="/" className="font-black tracking-[0.18em] text-[#4b2b20]">LRML</Link>
-          <nav className="flex gap-5 text-sm font-semibold text-[#4b2b20]">
-            <Link href="/divisions/" className="hover:text-[#e87524]">Divisions</Link>
-            <Link href="/register/" className="hover:text-[#e87524]">Register / Sign in</Link>
+          <Link href="/" className="font-black tracking-[0.18em] text-[#eaf2fc]">LRML</Link>
+          <nav className="flex gap-5 text-sm font-semibold text-[#eaf2fc]">
+            <Link href="/divisions/" className="hover:text-[#00d9ff]">Divisions</Link>
+            <Link href="/register/" className="hover:text-[#00d9ff]">Register / Sign in</Link>
           </nav>
         </div>
       </header>
 
       <section className="mx-auto max-w-6xl px-6 py-16">
-        <p className="text-xs font-black tracking-[0.28em] text-[#d18a28]">MEET THE LEAGUE</p>
-        <h1 className="mt-3 text-4xl font-black text-[#4b2b20] md:text-5xl">LRML models</h1>
-        <p className="mt-5 max-w-2xl leading-7 text-[#78675c]">
+        <p className="text-xs font-black tracking-[0.28em] text-[#ffb52e]">MEET THE LEAGUE</p>
+        <h1 className="mt-3 text-4xl font-black text-[#eaf2fc] md:text-5xl">LRML models</h1>
+        <p className="mt-5 max-w-2xl leading-7 text-[#a9bfd8]">
           Discover models who have been approved for public listing. Only profiles explicitly approved and published by the league appear here.
         </p>
 
-        {loading && <p className="mt-10 text-sm text-[#78675c]">Loading public model profiles…</p>}
-        {error && <p role="alert" className="mt-10 rounded-xl border border-[#e8c8b9] bg-white p-5 text-sm text-[#8b3e25]">Public model profiles could not be loaded. {error}</p>}
+        {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading public model profiles…</p>}
+        {error && <p role="alert" className="mt-10 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">Public model profiles could not be loaded. {error}</p>}
 
         {!loading && !error && models.length === 0 && (
-          <div className="mt-10 rounded-2xl border border-[#eadfcf] bg-white p-8">
-            <h2 className="text-xl font-extrabold text-[#4b2b20]">Public model profiles are coming soon.</h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-[#78675c]">No model profile has been approved and published for public viewing yet. Registration applications are reviewed by the LRML Commissioner.</p>
-            <Link href="/register/" className="mt-6 inline-flex rounded-full bg-[#e87524] px-5 py-3 text-sm font-bold text-white hover:bg-[#cf641d]">Apply to join LRML</Link>
+          <div className="mt-10 rounded-2xl border border-[#24415f] bg-[#10233d] p-8">
+            <h2 className="text-xl font-extrabold text-[#eaf2fc]">Public model profiles are coming soon.</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#a9bfd8]">No model profile has been approved and published for public viewing yet. Registration applications are reviewed by the LRML Commissioner.</p>
+            <Link href="/register/" className="mt-6 inline-flex rounded-full bg-[#00d9ff] px-5 py-3 text-sm font-bold text-white hover:bg-[#55bfff]">Apply to join LRML</Link>
           </div>
         )}
 
         {!loading && !error && models.length > 0 && (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {models.map((model) => (
-              <article key={model.id} className="rounded-2xl border border-[#eadfcf] bg-white p-7 shadow-sm">
-                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#4b2b20] text-xl font-black text-[#f0c75d]">
+              <article key={model.id} className="rounded-2xl border border-[#24415f] bg-[#10233d] p-7 shadow-sm">
+                <div className="grid h-14 w-14 place-items-center rounded-2xl bg-[#eaf2fc] text-xl font-black text-[#ffb52e]">
                   {model.public_name.trim().charAt(0).toUpperCase()}
                 </div>
-                <h2 className="mt-5 text-xl font-extrabold text-[#4b2b20]"><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="hover:text-[#e87524]">{model.public_name}</Link></h2><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="mt-4 inline-flex text-xs font-bold text-[#a56d20] underline">View profile & portfolio</Link>
+                <h2 className="mt-5 text-xl font-extrabold text-[#eaf2fc]"><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="hover:text-[#00d9ff]">{model.public_name}</Link></h2><Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="mt-4 inline-flex text-xs font-bold text-[#00d9ff] underline">View profile & portfolio</Link>
                 {(model.country || model.gender_category) && (
-                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#a17b4c]">
+                  <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-[#8ca9c8]">
                     {[model.country, model.gender_category?.replaceAll("_", " ")].filter(Boolean).join(" · ")}
                   </p>
                 )}
-                {model.biography && <p className="mt-4 text-sm leading-6 text-[#78675c]">{model.biography}</p>}
+                {model.biography && <p className="mt-4 text-sm leading-6 text-[#a9bfd8]">{model.biography}</p>}
               </article>
             ))}
           </div>
