@@ -7,6 +7,18 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type Judge = { id: string; user_id: string; is_active: boolean; created_at: string };
 type Draft = { active: boolean; notes: string };
 
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (error && typeof error === "object") {
+    const value = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+    const message = typeof value.message === "string" ? value.message : fallback;
+    const code = typeof value.code === "string" ? value.code : "";
+    const details = typeof value.details === "string" ? value.details : "";
+    const hint = typeof value.hint === "string" ? value.hint : "";
+    return [message, code ? `Code: ${code}` : "", details, hint ? `Hint: ${hint}` : ""].filter(Boolean).join(" · ");
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 export default function CommissionerJudgeManagementPage() {
   const [judges,setJudges]=useState<Judge[]>([]);
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
@@ -31,7 +43,7 @@ export default function CommissionerJudgeManagementPage() {
       if(queryError) throw queryError;
       const rows=(data??[]) as Judge[]; setJudges(rows);
       setDrafts(Object.fromEntries(rows.map(j=>[j.id,{active:j.is_active,notes:""}])));
-    } catch(e){setError(e instanceof Error?e.message:"Unable to load judge records.");}
+    } catch(e){setError(getErrorMessage(e,"Unable to load judge records."));}
     finally{setLoading(false);}
   },[]);
   useEffect(()=>{void load();},[load]);
@@ -45,7 +57,7 @@ export default function CommissionerJudgeManagementPage() {
       if(rpcError)throw rpcError;
       setNotice(`Judging access updated for account ${judge.user_id.slice(0,8)}…`);
       await load();
-    }catch(e){setError(e instanceof Error?e.message:"Unable to update judge access.");}
+    }catch(e){setError(getErrorMessage(e,"Unable to update judge access."));}
     finally{setBusy("");}
   }
 
