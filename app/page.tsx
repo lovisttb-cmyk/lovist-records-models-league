@@ -70,6 +70,7 @@ export default function Home() {
               <a href="/models/" className="rounded-full border border-[#6684a5] px-6 py-3 text-sm font-bold text-white transition hover:border-[#00d9ff] hover:text-[#00d9ff]">DISCOVER MODELS</a>
             </div>
           </div>
+          <div className="overflow-hidden rounded-3xl border border-[#4c6b8d] bg-[#10233d]/75 shadow-2xl shadow-black/30"><img src="/lrml-fashion-editorial.svg" alt="Original LRML fashion editorial illustration with two runway model silhouettes" className="h-full min-h-[320px] w-full object-cover" /></div>
           <div className="rounded-3xl border border-[#4c6b8d] bg-[#10233d]/75 p-8 shadow-2xl shadow-black/30 backdrop-blur-sm">
             <p className="text-[11px] font-black tracking-[0.25em] text-[#ffb52e]">THE LEAGUE STRUCTURE</p>
             <p className="mt-4 text-7xl font-black tracking-tight text-white">60<span className="ml-2 text-2xl text-[#00d9ff]">PLACES</span></p>

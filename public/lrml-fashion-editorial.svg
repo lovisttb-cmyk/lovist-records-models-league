@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+<title id="title">LRML fashion editorial illustration</title>
+<desc id="desc">An original geometric fashion illustration featuring two runway model silhouettes against a midnight navy stage with cyan and amber lighting.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#10233d"/><stop offset="1" stop-color="#050d19"/></linearGradient>
+ <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#55bfff"/><stop offset="1" stop-color="#00d9ff"/></linearGradient>
+ <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffd071"/><stop offset="1" stop-color="#ff9d21"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#00d9ff" stop-opacity=".45"/><stop offset="1" stop-color="#00d9ff" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="1200" height="900" rx="42" fill="url(#bg)"/>
+<circle cx="860" cy="330" r="360" fill="url(#glow)"/>
+<path d="M0 690 1200 500v400H0Z" fill="#081426"/>
+<path d="M120 900 600 530l480 370" fill="none" stroke="#00d9ff" stroke-opacity=".3" stroke-width="3"/>
+<path d="M280 900 600 590l320 310" fill="none" stroke="#ffb52e" stroke-opacity=".4" stroke-width="2"/>
+<path d="M0 180 430 0h160L0 280Z" fill="#00d9ff" opacity=".08"/>
+<path d="M1200 90 920 0h-95l375 150Z" fill="#ffb52e" opacity=".1"/>
+<g opacity=".85" fill="none" stroke="#55bfff" stroke-width="2"><path d="M70 110h260M70 130h160M950 150h180M1030 170h100"/></g>
+<!-- model one -->
+<g transform="translate(390 170)">
+ <ellipse cx="135" cy="78" rx="54" ry="66" fill="#9a624c"/>
+ <path d="M82 72q-6-75 58-78 69 3 59 86-23-37-56-45-25 29-61 37Z" fill="#171c2b"/>
+ <path d="M90 145q45-29 90 0l72 270-116 55-115-55Z" fill="url(#cyan)"/>
+ <path d="m75 174-62 190 35 14 83-158M198 174l69 187-34 17-84-159" fill="#9a624c"/>
+ <path d="m40 425 64 4-16 220-46 0ZM148 425l65-3 47 227-48 0Z" fill="#9a624c"/>
+ <path d="M40 648h53l-6 22H24ZM211 649h52l18 21h-67Z" fill="#eaf2fc"/>
+ <path d="m70 157 68 40 65-40-28 128h-78Z" fill="#eaf2fc" opacity=".8"/>
+</g>
+<!-- model two -->
+<g transform="translate(700 225) scale(.86)">
+ <ellipse cx="135" cy="78" rx="54" ry="66" fill="#70432f"/>
+ <path d="M79 80q-12-85 59-88 73 4 58 96-27-38-60-45-22 29-57 37Z" fill="#101522"/>
+ <path d="M89 145q47-29 91 0l73 260-120 55-114-55Z" fill="url(#amber)"/>
+ <path d="m74 174-66 190 35 14 87-158M199 174l69 187-34 17-84-159" fill="#70432f"/>
+ <path d="m41 425 64 4-17 220-46 0ZM149 425l65-3 47 227-48 0Z" fill="#70432f"/>
+ <path d="M40 648h53l-6 22H24ZM212 649h52l18 21h-67Z" fill="#eaf2fc"/>
+ <path d="m70 157 68 40 65-40-28 128h-78Z" fill="#081426" opacity=".82"/>
+</g>
+<g fill="#eaf2fc" font-family="Arial,Helvetica,sans-serif">
+ <text x="72" y="70" font-size="22" font-weight="700" letter-spacing="9" fill="#00d9ff">LOVIST RECORDS MODEL'S LEAGUE</text>
+ <text x="72" y="790" font-size="54" font-weight="900" letter-spacing="3">STYLE IN MOTION.</text>
+ <text x="76" y="835" font-size="19" font-weight="700" letter-spacing="7" fill="#ffb52e">EXCELLENCE · STYLE · COMPETITION</text>
+</g>
+<path d="M1070 760h58v5h-58zM1100 735v55" stroke="#00d9ff" stroke-width="3"/>
+</svg>
