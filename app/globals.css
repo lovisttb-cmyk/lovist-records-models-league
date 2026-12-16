@@ -1,13 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --lrml-gold: #d6a62e;
-  --lrml-orange: #e87524;
-  --lrml-chocolate: #4b2b20;
-  --lrml-ink: #211a17;
-  --lrml-paper: #fffaf2;
-  --background: #fffaf2;
-  --foreground: #211a17;
+  color-scheme: dark;
+  --lrml-navy: #081426;
+  --lrml-navy-soft: #10233d;
+  --lrml-cyan: #00d9ff;
+  --lrml-sky: #55bfff;
+  --lrml-amber: #ffb52e;
+  --lrml-ink: #eaf2fc;
+  --lrml-paper: #f4f8ff;
+
+  /* Backward-compatible names for existing LRML components. */
+  --lrml-gold: var(--lrml-amber);
+  --lrml-orange: var(--lrml-sky);
+  --lrml-chocolate: var(--lrml-navy);
+
+  --background: var(--lrml-navy);
+  --foreground: var(--lrml-ink);
 }
 
 * { box-sizing: border-box; }
@@ -23,4 +32,13 @@ body {
 
 a { color: inherit; text-decoration: none; }
 
-::selection { background: #f3d78e; color: var(--lrml-chocolate); }
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--lrml-cyan);
+  outline-offset: 3px;
+}
+
+::selection { background: var(--lrml-cyan); color: var(--lrml-navy); }
