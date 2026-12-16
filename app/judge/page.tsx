@@ -137,25 +137,25 @@ export default function JudgeAssessmentPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#fffaf2]">
-      <header className="border-b border-[#eadfcf] bg-white px-6 py-5"><div className="mx-auto flex max-w-5xl items-center justify-between"><Link href="/" className="font-black tracking-[0.18em] text-[#4b2b20]">LRML</Link><Link href="/account/" className="text-sm font-semibold text-[#70452d]">My account</Link></div></header>
+    <main className="min-h-screen bg-[#081426]">
+      <header className="border-b border-[#24415f] bg-[#10233d] px-6 py-5"><div className="mx-auto flex max-w-5xl items-center justify-between"><Link href="/" className="font-black tracking-[0.18em] text-[#eaf2fc]">LRML</Link><Link href="/account/" className="text-sm font-semibold text-[#55bfff]">My account</Link></div></header>
       <section className="mx-auto max-w-5xl px-6 py-14">
-        <p className="text-xs font-black tracking-[0.28em] text-[#d18a28]">OFFICIAL JUDGING WORKSPACE</p>
-        <h1 className="mt-3 text-4xl font-black text-[#4b2b20]">Judge assessments</h1>
-        <p className="mt-4 max-w-2xl leading-7 text-[#78675c]">Submit six individual performance scores for a model participating in an active fixture. Each raw score is recorded on a 0–100 scale; the approved weights are applied to season performance calculations.</p>
-        {checking && <p className="mt-8 text-sm text-[#78675c]">Verifying judge access…</p>}
-        {!checking && error && !authorized && <p role="alert" className="mt-8 rounded-xl border border-[#e8c8b9] bg-white p-5 text-sm text-[#8b3e25]">{error}</p>}
-        {!checking && authorized && <div className="mt-8 rounded-2xl border border-[#eadfcf] bg-white p-6 md:p-8">
-          {fixtures.length === 0 ? <p className="text-sm leading-6 text-[#78675c]">There are no in-progress fixtures available for assessment at present.</p> : <form onSubmit={submit} className="space-y-6">
+        <p className="text-xs font-black tracking-[0.28em] text-[#00d9ff]">OFFICIAL JUDGING WORKSPACE</p>
+        <h1 className="mt-3 text-4xl font-black text-[#eaf2fc]">Judge assessments</h1>
+        <p className="mt-4 max-w-2xl leading-7 text-[#a9bfd8]">Submit six individual performance scores for a model participating in an active fixture. Each raw score is recorded on a 0–100 scale; the approved weights are applied to season performance calculations.</p>
+        {checking && <p className="mt-8 text-sm text-[#a9bfd8]">Verifying judge access…</p>}
+        {!checking && error && !authorized && <p role="alert" className="mt-8 rounded-xl border border-[#7c4c46] bg-[#10233d] p-5 text-sm text-[#ffb52e]">{error}</p>}
+        {!checking && authorized && <div className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6 md:p-8">
+          {fixtures.length === 0 ? <p className="text-sm leading-6 text-[#a9bfd8]">There are no in-progress fixtures available for assessment at present.</p> : <form onSubmit={submit} className="space-y-6">
             <div className="grid gap-5 md:grid-cols-2">
-              <label className="block text-sm font-bold text-[#4b2b20]">In-progress fixture
-                <select required value={fixtureId} onChange={(event) => { setFixtureId(event.target.value); setModelId(""); }} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal">
+              <label className="block text-sm font-bold text-[#eaf2fc]">In-progress fixture
+                <select required value={fixtureId} onChange={(event) => { setFixtureId(event.target.value); setModelId(""); }} className="mt-2 w-full rounded-xl border border-[#35516f] bg-[#081426] p-3 font-normal">
                   <option value="">Select fixture</option>
                   {fixtures.map((fixture) => <option key={fixture.id} value={fixture.id}>{fixture.divisions?.name ?? "LRML division"} · Round {fixture.round_number}</option>)}
                 </select>
               </label>
-              <label className="block text-sm font-bold text-[#4b2b20]">Participating model
-                <select required value={modelId} onChange={(event) => setModelId(event.target.value)} disabled={!fixtureId} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal disabled:opacity-50">
+              <label className="block text-sm font-bold text-[#eaf2fc]">Participating model
+                <select required value={modelId} onChange={(event) => setModelId(event.target.value)} disabled={!fixtureId} className="mt-2 w-full rounded-xl border border-[#35516f] bg-[#081426] p-3 font-normal disabled:opacity-50">
                   <option value="">Select model</option>
                   {eligibleModels.map((model) => <option key={model.id} value={model.id}>{model.public_name}</option>)}
                   {(selectedFixture?.fixture_participants ?? []).filter((participant) => !models.some((model) => model.id === participant.model_id)).map((participant) => <option key={participant.model_id} value={participant.model_id}>Registered model · {participant.participant_slot}</option>)}
@@ -163,12 +163,12 @@ export default function JudgeAssessmentPage() {
               </label>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {criteria.map(([key, label]) => <label key={key} className="block text-sm font-bold text-[#4b2b20]">{label} <span className="font-normal text-[#8a786b]">(0–100 · {criterionWeights[key] ?? 0}% weight)</span><input type="number" min="0" max="100" step="0.1" required value={scores[key]} onChange={(event) => setScores((current) => ({ ...current, [key]: event.target.value }))} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal" /></label>)}
+              {criteria.map(([key, label]) => <label key={key} className="block text-sm font-bold text-[#eaf2fc]">{label} <span className="font-normal text-[#a9bfd8]">(0–100 · {criterionWeights[key] ?? 0}% weight)</span><input type="number" min="0" max="100" step="0.1" required value={scores[key]} onChange={(event) => setScores((current) => ({ ...current, [key]: event.target.value }))} className="mt-2 w-full rounded-xl border border-[#35516f] bg-[#081426] p-3 font-normal" /></label>)}
             </div>
-            <label className="block text-sm font-bold text-[#4b2b20]">Judge comments <span className="font-normal text-[#8a786b]">(optional, maximum 2,000 characters)</span><textarea value={comments} maxLength={2000} onChange={(event) => setComments(event.target.value)} rows={4} className="mt-2 w-full rounded-xl border border-[#dfd0bf] bg-[#fffaf2] p-3 font-normal" /></label>
-            {error && <p role="alert" className="rounded-xl border border-[#e8c8b9] bg-[#fff8f4] p-4 text-sm text-[#8b3e25]">{error}</p>}
-            {message && <p role="status" className="rounded-xl border border-[#d7e5d4] bg-[#f5faf3] p-4 text-sm text-[#315b32]">{message}</p>}
-            <button type="submit" disabled={loading} className="rounded-full bg-[#e87524] px-7 py-3 text-sm font-black text-white hover:bg-[#cf641d] disabled:opacity-50">{loading ? "Submitting…" : "Submit assessment"}</button>
+            <label className="block text-sm font-bold text-[#eaf2fc]">Judge comments <span className="font-normal text-[#a9bfd8]">(optional, maximum 2,000 characters)</span><textarea value={comments} maxLength={2000} onChange={(event) => setComments(event.target.value)} rows={4} className="mt-2 w-full rounded-xl border border-[#35516f] bg-[#081426] p-3 font-normal" /></label>
+            {error && <p role="alert" className="rounded-xl border border-[#7c4c46] bg-[#173553] p-4 text-sm text-[#ffb52e]">{error}</p>}
+            {message && <p role="status" className="rounded-xl border border-[#35516f] bg-[#173553] p-4 text-sm text-[#55bfff]">{message}</p>}
+            <button type="submit" disabled={loading} className="rounded-full bg-[#ffb52e] px-7 py-3 text-sm font-black text-[#081426] hover:bg-[#e59a1f] disabled:opacity-50">{loading ? "Submitting…" : "Submit assessment"}</button>
           </form>}
         </div>}
       </section>
