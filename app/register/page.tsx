@@ -5,11 +5,21 @@ import { FormEvent, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type AccountType = "model" | "judge" | "staff";
+type LoginRole = "model" | "judge" | "league_staff" | "commissioner" | "applicant";
+
+const loginRoles: { value: LoginRole; label: string; destination: string }[] = [
+  { value: "model", label: "Model", destination: "/model/profile/" },
+  { value: "judge", label: "Judge", destination: "/judge/" },
+  { value: "league_staff", label: "League staff", destination: "/account/" },
+  { value: "commissioner", label: "Commissioner", destination: "/admin/" },
+  { value: "applicant", label: "Applicant / member", destination: "/account/" },
+];
 type Mode = "register" | "login";
 
 export default function RegisterPage() {
   const [mode, setMode] = useState<Mode>("register");
   const [accountType, setAccountType] = useState<AccountType>("model");
+  const [loginRole, setLoginRole] = useState<LoginRole>("model");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -28,12 +38,37 @@ export default function RegisterPage() {
       const supabase = getSupabaseBrowserClient();
 
       if (mode === "login") {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
+        const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password,
         });
         if (signInError) throw signInError;
-        window.location.assign("/account/");
+        if (!signInData.user) throw new Error("Sign-in succeeded but no account was returned.");
+
+        // The selected role is a routing/verification choice only. The database
+        // profile remains the source of truth for all permissions.
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select("account_role")
+          .eq("id", signInData.user.id)
+          .maybeSingle();
+        if (profileError) throw profileError;
+        if (!profile || profile.account_role !== loginRole) {
+          const actual = profile?.account_role?.replaceAll("_", " ") ?? "unassigned";
+          throw new Error(`This account is registered as ${actual}, not ${loginRoles.find((role) => role.value === loginRole)?.label}. Choose the correct sign-in role.`);
+        }
+
+        if (loginRole === "judge") {
+          const { data: judge, error: judgeError } = await supabase
+            .from("judges")
+            .select("is_active")
+            .eq("user_id", signInData.user.id)
+            .maybeSingle();
+          if (judgeError) throw judgeError;
+          if (!judge?.is_active) throw new Error("Your judge account is not yet active. Please contact the LRML Commissioner.");
+        }
+
+        window.location.assign(loginRoles.find((role) => role.value === loginRole)?.destination ?? "/account/");
         return;
       }
 
@@ -83,6 +118,12 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+            {mode === "login" && <label className="block text-sm font-bold text-[#4b2b20]">Sign in as
+              <select value={loginRole} onChange={(e) => setLoginRole(e.target.value as LoginRole)} className="mt-2 w-full rounded-xl border border-[#e5d8c8] bg-white px-4 py-3 font-normal outline-none focus:border-[#e87524]">
+                {loginRoles.map((role) => <option key={role.value} value={role.value}>{role.label}</option>)}
+              </select>
+              <span className="mt-2 block text-xs font-normal leading-5 text-[#8a786b]">Choose the role already assigned to your account. This selection does not grant or change permissions.</span>
+            </label>}
             {mode === "register" && <>
               <label className="block text-sm font-bold text-[#4b2b20]">Full name
                 <input required autoComplete="name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="mt-2 w-full rounded-xl border border-[#e5d8c8] px-4 py-3 font-normal outline-none focus:border-[#e87524]" placeholder="Enter your full name" />
