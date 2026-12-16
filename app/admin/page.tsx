@@ -154,6 +154,20 @@ export default function CommissionerDashboardPage() {
 
   const pendingCount = applications.filter((application) => application.status === "pending").length;
 
+  const activeSeason = overview.seasons.find((season) => season.status === "active") ?? overview.seasons.find((season) => season.status === "registration") ?? overview.seasons.find((season) => season.status === "draft") ?? overview.seasons[0];
+  const divisionGaps = overview.divisions.reduce((total, division) => total + Math.max(0, (division.models_target || 10) - overview.memberships.filter((item) => item.division_id === division.id).length), 0);
+  const unverifiedApproved = Math.max(0, overview.models.approved - overview.models.verified);
+  const inactiveJudges = Math.max(0, overview.judges.total - overview.judges.active);
+  const fixtureReady = overview.divisions.length === 6 && overview.memberships.length === 60 && divisionGaps === 0 && overview.fixtures.length === 0;
+  const actionItems = [
+    ...(pendingCount > 0 ? [{ title: "Review registration applications", detail: `${pendingCount} application(s) awaiting a decision.`, href: "#registration-applications", action: "Review applications", priority: "amber" }] : []),
+    ...(overview.models.pending > 0 ? [{ title: "Review pending model profiles", detail: `${overview.models.pending} model profile(s) need a Commissioner review.`, href: "/admin/models/", action: "Review models", priority: "amber" }] : []),
+    ...(unverifiedApproved > 0 ? [{ title: "Complete independent eligibility checks", detail: `${unverifiedApproved} approved model(s) are not yet independently verified.`, href: "/admin/models/", action: "Open eligibility review", priority: "amber" }] : []),
+    ...(inactiveJudges > 0 ? [{ title: "Check judge activation", detail: `${inactiveJudges} approved judge account(s) are inactive.`, href: "/admin/judges/", action: "Manage judges", priority: "blue" }] : []),
+    ...(activeSeason && activeSeason.status !== "completed" && activeSeason.status !== "archived" && divisionGaps > 0 ? [{ title: "Fill division places", detail: `${divisionGaps} of the 60 division places remain unfilled for ${activeSeason.name}.`, href: "/admin/divisions/", action: "Assign models", priority: "amber" }] : []),
+    ...(activeSeason && fixtureReady ? [{ title: "Generate the season fixture schedule", detail: "All 60 places are filled and no fixtures exist yet.", href: "/admin/fixtures/", action: "Review fixture readiness", priority: "blue" }] : []),
+  ];
+
   return (
     <main className="min-h-screen bg-[#fffaf2] px-4 py-8 text-[#211a17] sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
@@ -196,6 +210,14 @@ export default function CommissionerDashboardPage() {
               </div>
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-300"><span className="rounded-lg border border-white/10 px-3 py-2">Verified models only for public placement</span><span className="rounded-lg border border-white/10 px-3 py-2">Judge scores remain confidential</span><span className="rounded-lg border border-white/10 px-3 py-2">Season status is not changed here</span></div>
+          </section>
+
+          <section className="mt-7 rounded-3xl border border-[#173858] bg-[#10233D] p-6 text-white shadow-lg sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div><p className="text-xs font-black tracking-[0.22em] text-[#00D9FF]">COMMISSIONER ACTION CENTRE</p><h2 className="mt-2 text-2xl font-black">Priority actions</h2><p className="mt-2 text-sm text-slate-300">Live follow-ups generated from current league records. No season or competition settings are changed automatically.</p></div>
+              <span className="rounded-full border border-[#00D9FF]/40 px-3 py-1 text-xs font-bold text-[#55BFFF]">{actionItems.length} action{actionItems.length === 1 ? "" : "s"}</span>
+            </div>
+            {actionItems.length ? <div className="mt-5 grid gap-3 lg:grid-cols-2">{actionItems.map((item) => <article key={item.title} className="rounded-2xl border border-white/10 bg-[#081426] p-5"><div className="flex items-start justify-between gap-3"><div><h3 className="font-extrabold">{item.title}</h3><p className="mt-2 text-sm leading-6 text-slate-300">{item.detail}</p></div><span className={item.priority === "amber" ? "rounded-full bg-[#FFB52E]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#FFB52E]" : "rounded-full bg-[#00D9FF]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-[#55BFFF]"}>{item.priority === "amber" ? "Attention" : "Next step"}</span></div><Link href={item.href} className="mt-4 inline-flex rounded-xl border border-[#00D9FF]/40 px-4 py-2.5 text-sm font-bold text-[#55BFFF] hover:bg-[#00D9FF]/10">{item.action} →</Link></article>)}</div> : <div className="mt-5 rounded-2xl border border-[#00D9FF]/30 bg-[#081426] p-5"><p className="font-bold text-[#00D9FF]">No outstanding actions detected</p><p className="mt-1 text-sm text-slate-300">The current dashboard checks found no pending reviews, eligibility follow-ups, inactive judges or division setup gaps.</p></div>}
           </section>
 
           <section className="mt-7 grid gap-4 sm:grid-cols-3">
