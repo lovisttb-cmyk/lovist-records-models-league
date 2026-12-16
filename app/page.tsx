@@ -1,4 +1,5 @@
 import ModelSpotlight from "@/components/model-spotlight";
+import FeaturedNews from "@/components/featured-news";
 
 const divisions = [
   { name: "Model's Premier League", image: "photo-1539109136881-3be0616acf4b", tone: "Premier division" },
@@ -111,6 +112,8 @@ export default function Home() {
       </section>
 
       <ModelSpotlight />
+
+      <FeaturedNews />
 
       <section className="border-y border-[#24415f] bg-[#10233d]/65">
         <div className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-[.8fr_1.2fr] md:items-center">
