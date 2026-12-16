@@ -91,7 +91,6 @@ export default function SeasonCalendarPage() {
               <article className="rounded-2xl border border-[#24415f] bg-[#10233d]/85 p-6 transition hover:border-[#00d9ff]/50 sm:p-7">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-xs font-black tracking-[0.16em] text-[#ffb52e]">{item.phase.toUpperCase()}</p>
-                  <span className="rounded-full bg-[#173553] px-3 py-1.5 text-xs font-bold text-[#a9dff0]">{item.time} WAT</span>
                 </div>
                 <p className="mt-3 text-sm font-bold text-[#00d9ff]">{item.date}</p>
                 <h3 className="mt-1 text-xl font-black text-white">{item.title}</h3>
