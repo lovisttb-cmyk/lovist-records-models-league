@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
+type OperationsOverview = { models: { pending: number; approved: number; suspended: number; verified: number }; judges: { total: number; active: number }; seasons: { id: string; name: string; status: string; starts_at: string | null; ends_at: string | null }[]; divisions: { id: number; name: string; models_target: number }[]; memberships: { division_id: number }[]; fixtures: { division_id: number }[] };
+
 type Application = {
   id: string;
   user_id: string;
@@ -34,6 +36,7 @@ export default function CommissionerDashboardPage() {
   const [authorized, setAuthorized] = useState(false);
   const [email, setEmail] = useState("");
   const [applications, setApplications] = useState<Application[]>([]);
+  const [overview, setOverview] = useState<OperationsOverview>({ models: { pending: 0, approved: 0, suspended: 0, verified: 0 }, judges: { total: 0, active: 0 }, seasons: [], divisions: [], memberships: [], fixtures: [] });
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<"pending" | "all">("pending");
   const [busyId, setBusyId] = useState("");
@@ -74,6 +77,42 @@ export default function CommissionerDashboardPage() {
       const { data, error: applicationError } = await query;
       if (applicationError) throw applicationError;
       setApplications((data ?? []) as Application[]);
+      const [modelResult, judgeResult, seasonResult, divisionResult] = await Promise.all([
+        supabase.from("models").select("status,eligibility_verified_at"),
+        supabase.from("judges").select("is_active"),
+        supabase.from("seasons").select("id,name,status,starts_at,ends_at").order("created_at", { ascending: false }),
+        supabase.from("divisions").select("id,name,models_target").order("id"),
+      ]);
+      if (modelResult.error) throw modelResult.error;
+      if (judgeResult.error) throw judgeResult.error;
+      if (seasonResult.error) throw seasonResult.error;
+      if (divisionResult.error) throw divisionResult.error;
+      const seasons = (seasonResult.data ?? []) as OperationsOverview["seasons"];
+      const selectedSeason = seasons.find((season) => season.status === "active") ?? seasons.find((season) => season.status === "registration") ?? seasons.find((season) => season.status === "draft") ?? seasons[0];
+      let memberships: OperationsOverview["memberships"] = [];
+      let fixtures: OperationsOverview["fixtures"] = [];
+      if (selectedSeason) {
+        const [membershipResult, fixtureResult] = await Promise.all([
+          supabase.from("division_memberships").select("division_id").eq("season_id", selectedSeason.id),
+          supabase.from("fixtures").select("division_id").eq("season_id", selectedSeason.id),
+        ]);
+        if (membershipResult.error) throw membershipResult.error;
+        if (fixtureResult.error) throw fixtureResult.error;
+        memberships = (membershipResult.data ?? []) as OperationsOverview["memberships"];
+        fixtures = (fixtureResult.data ?? []) as OperationsOverview["fixtures"];
+      }
+      const modelRows = modelResult.data ?? [];
+      const judgeRows = judgeResult.data ?? [];
+      setOverview({
+        models: {
+          pending: modelRows.filter((item) => item.status === "pending").length,
+          approved: modelRows.filter((item) => item.status === "approved").length,
+          suspended: modelRows.filter((item) => item.status === "suspended").length,
+          verified: modelRows.filter((item) => item.status === "approved" && Boolean(item.eligibility_verified_at)).length,
+        },
+        judges: { total: judgeRows.length, active: judgeRows.filter((item) => item.is_active).length },
+        seasons, divisions: (divisionResult.data ?? []) as OperationsOverview["divisions"], memberships, fixtures,
+      });
     } catch (caught) {
       setError(formatSupabaseError(caught, "Unable to load the Commissioner dashboard."));
     } finally {
@@ -139,6 +178,26 @@ export default function CommissionerDashboardPage() {
           <Link href="/register/" className="mt-5 inline-flex rounded-xl bg-[#4b2b20] px-5 py-3 text-sm font-bold text-white">Sign in to LRML</Link>
         </section>
         : <>
+          <section className="mt-7 rounded-3xl border border-[#173858] bg-[#081426] p-6 text-white shadow-lg sm:p-8">
+            <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-black tracking-[0.22em] text-[#00D9FF]">COMMISSIONER CONTROL CENTRE</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">League operations overview</h2><p className="mt-2 text-sm text-slate-300">A live snapshot of membership, competition structure and officiating readiness.</p></div><span className="rounded-full border border-[#00D9FF]/40 px-3 py-1 text-xs font-bold text-[#55BFFF]">LIVE DATABASE SUMMARY</span></div>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-4"><p className="text-xs font-bold tracking-wide text-[#55BFFF]">MODEL PROFILES</p><p className="mt-2 text-3xl font-black">{overview.models.approved}<span className="text-base font-semibold text-slate-400"> approved</span></p><p className="mt-1 text-xs text-slate-300">{overview.models.pending} pending · {overview.models.suspended} suspended</p></div>
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-4"><p className="text-xs font-bold tracking-wide text-[#55BFFF]">AGE ELIGIBILITY</p><p className="mt-2 text-3xl font-black">{overview.models.verified}</p><p className="mt-1 text-xs text-slate-300">Approved and independently verified</p></div>
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-4"><p className="text-xs font-bold tracking-wide text-[#55BFFF]">JUDGES</p><p className="mt-2 text-3xl font-black">{overview.judges.active}<span className="text-base font-semibold text-slate-400"> / {overview.judges.total}</span></p><p className="mt-1 text-xs text-slate-300">Active judges</p></div>
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-4"><p className="text-xs font-bold tracking-wide text-[#FFB52E]">SEASONS</p><p className="mt-2 text-3xl font-black">{overview.seasons.length}</p><p className="mt-1 text-xs text-slate-300">{overview.seasons[0]?.name ?? "No season created"}</p></div>
+            </div>
+            <div className="mt-6 grid gap-5 lg:grid-cols-[1.15fr_.85fr]">
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-5"><div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-extrabold">Division capacity</h3><span className="text-xs font-bold text-[#00D9FF]">{overview.memberships.length}/60 places filled</span></div>
+                {overview.divisions.length ? <div className="mt-4 space-y-4">{overview.divisions.map((division) => { const filled = overview.memberships.filter((item) => item.division_id === division.id).length; const target = division.models_target || 10; return <div key={division.id}><div className="mb-1 flex justify-between gap-3 text-xs"><span className="font-semibold text-slate-100">{division.name}</span><span className="tabular-nums text-slate-300">{filled}/{target}</span></div><div className="h-2 overflow-hidden rounded-full bg-[#07101e]"><div className="h-full rounded-full bg-[#00D9FF]" style={{ width: (Math.min(100, filled / target * 100) + "%") }} /></div></div>; })}</div> : <p className="mt-3 text-sm text-slate-300">Division data is not available.</p>}
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#10233D] p-5"><h3 className="font-extrabold">Competition readiness</h3>
+                {overview.seasons.length ? <><p className="mt-3 text-sm font-bold text-[#FFB52E]">{(overview.seasons.find((season) => season.status === "active") ?? overview.seasons[0]).name}</p><p className="mt-1 text-xs capitalize text-slate-300">Season status: {(overview.seasons.find((season) => season.status === "active") ?? overview.seasons[0]).status}</p><div className="mt-4 grid grid-cols-2 gap-3"><div className="rounded-xl bg-[#081426] p-3"><p className="text-xs text-slate-400">Fixtures created</p><p className="mt-1 text-2xl font-black">{overview.fixtures.length}</p></div><div className="rounded-xl bg-[#081426] p-3"><p className="text-xs text-slate-400">Fixture divisions</p><p className="mt-1 text-2xl font-black">{new Set(overview.fixtures.map((item) => item.division_id)).size}/6</p></div></div><p className="mt-4 text-xs leading-5 text-slate-300">Fixture generation requires six complete divisions with 10 eligible model placements each.</p></> : <p className="mt-3 text-sm text-slate-300">Create the inaugural season to begin setup.</p>}
+                <Link href="/admin/fixtures/" className="mt-5 inline-flex rounded-xl bg-[#FFB52E] px-4 py-2.5 text-sm font-black text-[#081426]">Open fixture readiness</Link>
+              </div>
+            </div>
+            <div className="mt-5 flex flex-wrap gap-2 text-xs text-slate-300"><span className="rounded-lg border border-white/10 px-3 py-2">Verified models only for public placement</span><span className="rounded-lg border border-white/10 px-3 py-2">Judge scores remain confidential</span><span className="rounded-lg border border-white/10 px-3 py-2">Season status is not changed here</span></div>
+          </section>
+
           <section className="mt-7 grid gap-4 sm:grid-cols-3">
             <div className="rounded-2xl bg-[#4b2b20] p-6 text-white">
               <p className="text-xs font-bold tracking-[0.18em] text-[#f2cf83]">APPLICATIONS SHOWN</p>
