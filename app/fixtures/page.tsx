@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -55,6 +56,7 @@ export default function FixturesPage() {
         <p className="text-xs font-black tracking-[0.28em] text-[#ffb52e]">COMPETITION CALENDAR</p>
         <h1 className="mt-3 text-4xl font-black text-[#eaf2fc] md:text-5xl">Fixtures</h1>
         <p className="mt-5 max-w-2xl leading-7 text-[#a9bfd8]">View scheduled LRML competition fixtures, rounds, divisions and venues. Only fixtures made visible by the league database policies can appear here.</p>
+        <LrmlEditorialBanner variant="fixtures" />
         {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading fixtures…</p>}
         {error && <p role="alert" className="mt-10 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">Fixtures could not be loaded. {error}</p>}
         {!loading && !error && fixtures.length === 0 && <div className="mt-10 rounded-2xl border border-[#24415f] bg-[#10233d] p-8"><h2 className="text-xl font-extrabold text-[#eaf2fc]">Fixtures have not been published yet.</h2><p className="mt-3 text-sm leading-6 text-[#a9bfd8]">The league schedule will appear here after a season and its fixtures have been created and published.</p></div>}
