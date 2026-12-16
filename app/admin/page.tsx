@@ -15,6 +15,20 @@ type Application = {
   review_notes: string | null;
 };
 
+function formatSupabaseError(error: unknown, fallback: string): string {
+  if (error && typeof error === "object") {
+    const failure = error as { message?: unknown; code?: unknown; details?: unknown; hint?: unknown };
+    const parts = [
+      typeof failure.message === "string" ? failure.message : "",
+      typeof failure.code === "string" ? `Code: ${failure.code}` : "",
+      typeof failure.details === "string" ? `Details: ${failure.details}` : "",
+      typeof failure.hint === "string" ? `Hint: ${failure.hint}` : "",
+    ].filter(Boolean);
+    if (parts.length) return parts.join(" · ");
+  }
+  return error instanceof Error ? error.message : fallback;
+}
+
 export default function CommissionerDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [authorized, setAuthorized] = useState(false);
@@ -61,7 +75,7 @@ export default function CommissionerDashboardPage() {
       if (applicationError) throw applicationError;
       setApplications((data ?? []) as Application[]);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load the Commissioner dashboard.");
+      setError(formatSupabaseError(caught, "Unable to load the Commissioner dashboard."));
     } finally {
       setLoading(false);
     }
@@ -86,7 +100,7 @@ export default function CommissionerDashboardPage() {
       setNotice(`${application.full_name}'s application was ${decision === "approve" ? "approved" : "rejected"}.`);
       await loadDashboard();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "The application could not be reviewed.");
+      setError(formatSupabaseError(caught, "The application could not be reviewed."));
     } finally {
       setBusyId("");
     }
