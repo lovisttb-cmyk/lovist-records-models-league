@@ -1,3 +1,5 @@
+import ModelSpotlight from "@/components/model-spotlight";
+
 const divisions = [
   { name: "Model's Premier League", image: "photo-1539109136881-3be0616acf4b", tone: "Premier division" },
   { name: "Model's Championship", image: "photo-1529139574466-a303027c1d8b", tone: "The next level" },
@@ -107,6 +109,8 @@ export default function Home() {
         </div>
         <p className="mt-6 text-xs leading-6 text-[#8099b5]">The six divisions and 60 places represent the planned league structure. Official model entries and standings will appear following approval and publication.</p>
       </section>
+
+      <ModelSpotlight />
 
       <section className="border-y border-[#24415f] bg-[#10233d]/65">
         <div className="mx-auto grid max-w-7xl gap-12 px-6 py-20 md:grid-cols-[.8fr_1.2fr] md:items-center">
