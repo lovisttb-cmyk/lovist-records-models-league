@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -63,6 +64,7 @@ export default function StandingsPage() {
       <header className="border-b border-[#24415f] bg-[#10233d] px-6 py-5"><div className="mx-auto flex max-w-6xl items-center justify-between"><Link href="/" className="font-black tracking-[0.18em] text-[#eaf2fc]">LRML</Link><nav className="flex flex-wrap gap-4 text-sm font-semibold text-[#eaf2fc]"><Link href="/divisions/">Divisions</Link><Link href="/models/">Models</Link><Link href="/fixtures/">Fixtures</Link><Link href="/results/">Results</Link></nav></div></header>
       <section className="mx-auto max-w-6xl px-6 py-16">
         <p className="text-xs font-black tracking-[0.28em] text-[#ffb52e]">LEAGUE TABLES</p><h1 className="mt-3 text-4xl font-black text-[#eaf2fc] md:text-5xl">Standings</h1><p className="mt-5 max-w-2xl leading-7 text-[#a9bfd8]">Official published league standings, grouped by season and division. Tables update from the league's recorded competition results.</p>
+        <LrmlEditorialBanner variant="standings" />
         {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading standings…</p>}
         {error && <p role="alert" className="mt-10 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">Standings could not be loaded. {error}</p>}
         {!loading && !error && rows.length === 0 && <div className="mt-10 rounded-2xl border border-[#24415f] bg-[#10233d] p-8"><h2 className="text-xl font-extrabold text-[#eaf2fc]">League tables are not available yet.</h2><p className="mt-3 text-sm leading-6 text-[#a9bfd8]">Standings will appear after an active season has published its official table.</p></div>}

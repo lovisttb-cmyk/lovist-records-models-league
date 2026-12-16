@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
 import {useEffect,useState} from "react";
 import {getSupabaseBrowserClient} from "@/lib/supabase/client";
 
@@ -64,7 +65,7 @@ export default function AwardsPage(){
  <Link href="/" className="text-xs font-black tracking-[0.22em] text-[#ffb52e]">LOVIST RECORDS · LRML</Link>
  <p className="mt-8 text-xs font-bold tracking-[0.2em] text-[#00d9ff]">RECOGNISING EXCELLENCE</p><h1 className="mt-2 text-4xl font-black text-[#eaf2fc]">League Awards</h1>
  <p className="mt-4 max-w-2xl text-sm leading-7 text-[#a9bfd8]">People’s Choice is decided by public voting. All other awards—including Model of the Year, Best Runway Model, Most Photogenic and Best Commercial Model—are decided through official judging and competition results.</p>
- <div className="mt-7 overflow-hidden rounded-2xl border border-[#24415f]"><img src="/lrml-fashion-editorial.svg" alt="LRML fashion editorial illustration for league awards" className="max-h-[300px] w-full object-cover object-center" /></div>
+ <LrmlEditorialBanner variant="awards" />
  {loading&&<p className="mt-8 text-sm text-[#a9bfd8]">Loading awards…</p>}
  {error&&<p role="alert" className="mt-8 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">{error}</p>}
  {notice&&<p role="status" className="mt-5 rounded-xl border border-[#24415f] bg-[#10233d] p-4 text-sm text-[#eaf2fc]">{notice}</p>}
