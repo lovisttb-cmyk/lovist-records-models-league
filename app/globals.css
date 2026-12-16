@@ -97,3 +97,29 @@ main img { max-width: 100%; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* Normalize the legacy light registration screen into the LRML theme. */
+main section[class*="bg-white"],
+main section[class*="bg-[#fff"],
+main div[class*="bg-white"] {
+  background-color: rgba(16,35,61,.94) !important;
+  color: var(--lrml-ink) !important;
+  border-color: var(--lrml-line) !important;
+}
+main [class*="text-[#4b2b20]"],
+main [class*="text-[#211a17]"],
+main [class*="text-[#5e493b]"] { color: var(--lrml-ink) !important; }
+main [class*="text-[#78675c]"],
+main [class*="text-[#8a786b]"],
+main [class*="text-[#6f5c50]"] { color: var(--lrml-muted) !important; }
+main [class*="bg-[#fff6e8]"],
+main [class*="bg-[#f7efe4]"] { background-color: rgba(0,217,255,.08) !important; }
+main [class*="border-[#e5d8c8]"],
+main [class*="border-[#eadfcf]"] { border-color: var(--lrml-line) !important; }
+main [class*="bg-[#4b2b20]"] { background-color: var(--lrml-cyan) !important; color: var(--lrml-navy) !important; }
+main [class*="text-white"] { color: #f5f9ff; }
+main [class*="text-[#c66b24]"],
+main [class*="text-[#d18a28]"],
+main [class*="text-[#e87524]"] { color: var(--lrml-amber) !important; }
+main input[type="checkbox"] { accent-color: var(--lrml-cyan); }
+main [role="alert"] { border-color: rgba(255,181,46,.45); }
