@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Excellence, Style and Competition",
     start_url: "/",
     display: "standalone",
-    background_color: "#fffaf2",
-    theme_color: "#4b2b20",
+    background_color: "#081426",
+    theme_color: "#081426",
     orientation: "portrait",
     categories: ["lifestyle", "sports"],
   };
