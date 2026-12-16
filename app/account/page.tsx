@@ -52,24 +52,24 @@ export default function AccountPage() {
   const requestedType = user?.user_metadata?.requested_account_type;
 
   return (
-    <main className="min-h-screen bg-[#fffaf2] px-5 py-12 text-[#211a17]">
-      <section className="mx-auto max-w-3xl rounded-3xl border border-[#eadfcf] bg-white p-8 shadow-sm sm:p-10">
-        <Link href="/" className="text-sm font-black tracking-[0.16em] text-[#4b2b20]">LRML</Link>
-        <p className="mt-8 text-xs font-black tracking-[0.25em] text-[#d18a28]">MEMBER AREA</p>
-        <h1 className="mt-3 text-3xl font-black text-[#4b2b20]">Your LRML account</h1>
-        {loading ? <p className="mt-6 text-sm text-[#78675c]">Checking your session…</p> : user ? <>
-          <p className="mt-4 text-[#78675c]">Signed in as <strong className="text-[#4b2b20]">{user.email}</strong></p>
-          <div className="mt-7 rounded-2xl bg-[#fff6e8] p-5">
-            <p className="text-xs font-bold tracking-wide text-[#9a6b2b]">REQUESTED ACCESS</p>
-            <p className="mt-2 text-lg font-extrabold capitalize text-[#4b2b20]">{typeof requestedType === "string" ? requestedType : "Member"}</p>
-            <p className="mt-2 text-sm leading-6 text-[#78675c]">This is the account type requested during registration, not an assigned permission. League access and privileged roles are controlled separately by LRML administrators.</p>
+    <main className="min-h-screen bg-[#081426] px-5 py-12 text-[#eaf2fc]">
+      <section className="mx-auto max-w-3xl rounded-3xl border border-[#24415f] bg-[#10233d] p-8 shadow-sm sm:p-10">
+        <Link href="/" className="text-sm font-black tracking-[0.16em] text-[#eaf2fc]">LRML</Link>
+        <p className="mt-8 text-xs font-black tracking-[0.25em] text-[#ffb52e]">MEMBER AREA</p>
+        <h1 className="mt-3 text-3xl font-black text-[#eaf2fc]">Your LRML account</h1>
+        {loading ? <p className="mt-6 text-sm text-[#a9bfd8]">Checking your session…</p> : user ? <>
+          <p className="mt-4 text-[#a9bfd8]">Signed in as <strong className="text-[#eaf2fc]">{user.email}</strong></p>
+          <div className="mt-7 rounded-2xl bg-[#173553] p-5">
+            <p className="text-xs font-bold tracking-wide text-[#55bfff]">REQUESTED ACCESS</p>
+            <p className="mt-2 text-lg font-extrabold capitalize text-[#eaf2fc]">{typeof requestedType === "string" ? requestedType : "Member"}</p>
+            <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">This is the account type requested during registration, not an assigned permission. League access and privileged roles are controlled separately by LRML administrators.</p>
           </div>
-          <div className="mt-7 flex flex-wrap gap-3"><Link href="/model/profile/" className="rounded-xl border border-[#d8c8b5] px-5 py-3 text-sm font-bold text-[#4b2b20]">Model profile & portfolio</Link><Link href="/account/notifications/" className="rounded-xl border border-[#d8c8b5] px-5 py-3 text-sm font-bold text-[#4b2b20]">Notifications</Link><button onClick={signOut} className="rounded-xl bg-[#4b2b20] px-6 py-3 font-bold text-white hover:bg-[#633a2b]">Sign out</button></div>
+          <div className="mt-7 flex flex-wrap gap-3"><Link href="/model/profile/" className="rounded-xl border border-[#315579] px-5 py-3 text-sm font-bold text-[#eaf2fc]">Model profile & portfolio</Link><Link href="/account/notifications/" className="rounded-xl border border-[#315579] px-5 py-3 text-sm font-bold text-[#eaf2fc]">Notifications</Link><button onClick={signOut} className="rounded-xl bg-[#00d9ff] px-6 py-3 font-bold text-[#081426] hover:bg-[#55bfff]">Sign out</button></div>
         </> : <>
-          <p className="mt-5 text-sm leading-6 text-[#78675c]">You are not signed in. Please use the LRML registration and sign-in page.</p>
-          <Link href="/register/" className="mt-6 inline-block rounded-xl bg-[#4b2b20] px-6 py-3 font-bold text-white">Go to sign in</Link>
+          <p className="mt-5 text-sm leading-6 text-[#a9bfd8]">You are not signed in. Please use the LRML registration and sign-in page.</p>
+          <Link href="/register/" className="mt-6 inline-block rounded-xl bg-[#00d9ff] px-6 py-3 font-bold text-[#081426]">Go to sign in</Link>
         </>}
-        {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {error && <p role="alert" className="mt-5 rounded-xl bg-[#3b1d2a] p-3 text-sm text-[#ffd5df]">{error}</p>}
       </section>
     </main>
   );
