@@ -29,17 +29,27 @@ export default function ModelsPage() {
   const [search, setSearch] = useState("");
   const [countryFilter, setCountryFilter] = useState("all");
   const [genderFilter, setGenderFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("name-asc");
 
   const countries = useMemo(() => [...new Set(models.map((model) => model.country).filter((country): country is string => Boolean(country)))].sort((a, b) => a.localeCompare(b)), [models]);
   const filteredModels = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return models.filter((model) => {
+    const filtered = models.filter((model) => {
       const matchesSearch = !term || [model.public_name, model.country ?? "", model.biography ?? ""].some((value) => value.toLocaleLowerCase().includes(term));
       const matchesCountry = countryFilter === "all" || model.country === countryFilter;
       const matchesGender = genderFilter === "all" || model.gender_category === genderFilter;
       return matchesSearch && matchesCountry && matchesGender;
     });
-  }, [models, search, countryFilter, genderFilter]);
+
+    return filtered.sort((a, b) => {
+      if (sortOrder === "name-desc") return b.public_name.localeCompare(a.public_name);
+      if (sortOrder === "country-asc") {
+        const countryComparison = (a.country ?? "").localeCompare(b.country ?? "");
+        return countryComparison || a.public_name.localeCompare(b.public_name);
+      }
+      return a.public_name.localeCompare(b.public_name);
+    });
+  }, [models, search, countryFilter, genderFilter, sortOrder]);
 
   useEffect(() => {
     let active = true;
@@ -130,7 +140,7 @@ export default function ModelsPage() {
 
         {!loading && !error && models.length > 0 && (
           <section aria-label="Filter public model profiles" className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-5">
-            <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr]">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr_1fr]">
               <label className="text-xs font-bold tracking-wide text-[#a9bfd8]">
                 SEARCH MODELS
                 <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search name, country or biography" className="mt-2 w-full rounded-xl border border-[#355575] bg-[#081426] px-4 py-3 text-sm text-white outline-none placeholder:text-[#7892ad] focus:border-[#00d9ff]" />
@@ -149,10 +159,18 @@ export default function ModelsPage() {
                   {[...new Set(models.map((model) => model.gender_category).filter((value): value is string => Boolean(value)))].sort().map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
                 </select>
               </label>
+              <label className="text-xs font-bold tracking-wide text-[#a9bfd8]">
+                SORT BY
+                <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)} className="mt-2 w-full rounded-xl border border-[#355575] bg-[#081426] px-4 py-3 text-sm text-white outline-none focus:border-[#00d9ff]">
+                  <option value="name-asc">Name (A–Z)</option>
+                  <option value="name-desc">Name (Z–A)</option>
+                  <option value="country-asc">Country, then name</option>
+                </select>
+              </label>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8ca9c8]" aria-live="polite">
               <span>Showing {filteredModels.length} of {models.length} approved public profiles</span>
-              {(search || countryFilter !== "all" || genderFilter !== "all") && <button type="button" onClick={() => { setSearch(""); setCountryFilter("all"); setGenderFilter("all"); }} className="font-bold text-[#00d9ff] underline underline-offset-4">Clear filters</button>}
+              {(search || countryFilter !== "all" || genderFilter !== "all" || sortOrder !== "name-asc") && <button type="button" onClick={() => { setSearch(""); setCountryFilter("all"); setGenderFilter("all"); setSortOrder("name-asc"); }} className="font-bold text-[#00d9ff] underline underline-offset-4">Clear filters</button>}
             </div>
           </section>
         )}
