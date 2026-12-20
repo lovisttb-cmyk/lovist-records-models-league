@@ -44,11 +44,11 @@ function downloadCalendar(season: Season | null) {
     const end = calendarTimestamp(new Date(new Date(event.start).getTime() + 60 * 60 * 1000).toISOString());
     return [
       "BEGIN:VEVENT",
-      \`UID:lrml-2027-milestone-\${index + 1}@lovist-records-models-league\`,
-      \`DTSTAMP:\${stamp}\`,
-      \`DTSTART:\${start}\`,
-      \`DTEND:\${end}\`,
-      \`SUMMARY:\${escapeCalendarText(event.title)}\`,
+      "UID:lrml-2027-milestone-" + (index + 1) + "@lovist-records-models-league",
+      "DTSTAMP:" + stamp,
+      "DTSTART:" + start,
+      "DTEND:" + end,
+      "SUMMARY:" + escapeCalendarText(event.title),
       \`DESCRIPTION:\${escapeCalendarText(event.detail + " Times are West Africa Time (WAT).")}\`,
       "END:VEVENT",
     ].join("\r\n");
