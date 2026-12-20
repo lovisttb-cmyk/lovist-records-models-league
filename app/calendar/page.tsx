@@ -49,7 +49,7 @@ function downloadCalendar(season: Season | null) {
       "DTSTART:" + start,
       "DTEND:" + end,
       "SUMMARY:" + escapeCalendarText(event.title),
-      \`DESCRIPTION:\${escapeCalendarText(event.detail + " Times are West Africa Time (WAT).")}\`,
+      "DESCRIPTION:" + escapeCalendarText(event.detail + " Times are West Africa Time (WAT)."),
       "END:VEVENT",
     ].join("\r\n");
   });
