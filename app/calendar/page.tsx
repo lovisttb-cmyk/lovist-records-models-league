@@ -14,6 +14,57 @@ const fallbackMilestones = [
 
 type Season = { id: string; name: string; status: string; registration_opens_at: string | null; registration_closes_at: string | null; starts_at: string | null; ends_at: string | null };
 
+const fallbackEvents = [
+  { start: "2027-01-01T00:00:00+01:00", title: "Model registration opens", detail: "Scheduled opening of the LRML 2027 application window." },
+  { start: "2027-01-31T12:00:00+01:00", title: "Model registration closes", detail: "Scheduled closing of the LRML 2027 application window." },
+  { start: "2027-02-10T16:00:00+01:00", title: "LRML 2027 competition begins", detail: "Scheduled start of the inaugural competition period." },
+  { start: "2027-05-31T17:00:00+01:00", title: "LRML 2027 competition concludes", detail: "Scheduled end of the inaugural competition period." },
+];
+
+function escapeCalendarText(value: string) {
+  return value.replace(/\\\\/g, "\\\\\\\\").replace(/\\n/g, "\\\\n").replace(/,/g, "\\\\,").replace(/;/g, "\\\\;");
+}
+
+function calendarTimestamp(value: string) {
+  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "Z");
+}
+
+function downloadCalendar(season: Season | null) {
+  const values = season
+    ? [
+        { start: season.registration_opens_at, title: "Model registration opens", detail: "LRML 2027 inaugural-season registration opens." },
+        { start: season.registration_closes_at, title: "Model registration closes", detail: "LRML 2027 inaugural-season registration closes." },
+        { start: season.starts_at, title: "LRML 2027 competition begins", detail: "The inaugural competition period begins." },
+        { start: season.ends_at, title: "LRML 2027 competition concludes", detail: "The inaugural competition period concludes." },
+      ].filter((event): event is { start: string; title: string; detail: string } => Boolean(event.start))
+    : fallbackEvents;
+  const stamp = calendarTimestamp(new Date().toISOString());
+  const events = values.map((event, index) => {
+    const start = calendarTimestamp(event.start);
+    const end = calendarTimestamp(new Date(new Date(event.start).getTime() + 60 * 60 * 1000).toISOString());
+    return [
+      "BEGIN:VEVENT",
+      `UID:lrml-2027-milestone-${index + 1}@lovist-records-models-league`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${start}`,
+      `DTEND:${end}`,
+      `SUMMARY:${escapeCalendarText(event.title)}`,
+      `DESCRIPTION:${escapeCalendarText(event.detail + " Times are West Africa Time (WAT).")}`,
+      "END:VEVENT",
+    ].join("\\r\\n");
+  });
+  const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lovist Records//LRML Season Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...events, "END:VCALENDAR"].join("\\r\\n");
+  const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "lrml-2027-season-calendar.ics";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 function formatDate(value: string | null) {
   if (!value) return "To be announced";
   return new Date(value).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lagos" });
@@ -81,7 +132,7 @@ export default function SeasonCalendarPage() {
         <LrmlEditorialBanner variant="fixtures" />
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div><p className="text-xs font-black tracking-[0.22em] text-[#ffb52e]">2027 · INAUGURAL SEASON</p><h2 className="mt-2 text-2xl font-black sm:text-3xl">Important dates</h2></div>
-          <span className="rounded-full border border-[#24415f] bg-[#10233d] px-4 py-2 text-xs font-bold text-[#a9bfd8]">Times are displayed in West Africa Time (UTC+1)</span>
+          <div className="flex flex-wrap items-center gap-3"><span className="rounded-full border border-[#24415f] bg-[#10233d] px-4 py-2 text-xs font-bold text-[#a9bfd8]">Times are displayed in West Africa Time (UTC+1)</span><button type="button" onClick={() => downloadCalendar(season)} className="rounded-full bg-[#00d9ff] px-5 py-2.5 text-xs font-black text-[#081426] transition hover:bg-[#55bfff]">DOWNLOAD CALENDAR (.ICS)</button></div>
         </div>
 
         <ol className="relative ml-3 border-l border-[#00d9ff]/40">
