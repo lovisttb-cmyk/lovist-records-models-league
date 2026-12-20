@@ -32,7 +32,7 @@ begin
   ) then
     raise exception 'Commissioner access required' using errcode = '42501';
   end if;
-  if p_action not in ('review', 'approve') then
+  if p_action is null or p_action not in ('review', 'approve') then
     raise exception 'Action must be review or approve';
   end if;
 
