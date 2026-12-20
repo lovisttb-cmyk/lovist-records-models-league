@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Season = { id: string; name: string; status: string };
-type Run = { id: string; season_id: string; status: string; generated_at: string; notes: string | null };
+type Run = { id: string; season_id: string; status: string; generated_at: string; notes: string | null; reviewed_at: string | null; approved_at: string | null };
 type Entry = { id: string; cup_type_slug: string; model_id: string; qualification_source: string; finishing_position: number | null; division_id: number | null; models: { public_name: string } | null };
 
 const cupNames: Record<string, string> = {
@@ -53,7 +53,7 @@ export default function CupQualificationsPage() {
   const loadRuns = useCallback(async (id: string) => {
     if (!id) { setRuns([]); setEntries([]); return; }
     const db = getSupabaseBrowserClient();
-    const { data, error: runError } = await db.from("cup_qualification_runs").select("id,season_id,status,generated_at,notes").eq("season_id", id).order("generated_at", { ascending: false });
+    const { data, error: runError } = await db.from("cup_qualification_runs").select("id,season_id,status,generated_at,notes,reviewed_at,approved_at").eq("season_id", id).order("generated_at", { ascending: false });
     if (runError) throw runError;
     const history = (data ?? []) as Run[];
     setRuns(history);
@@ -68,6 +68,27 @@ export default function CupQualificationsPage() {
     if (!authorized || !seasonId) { setRuns([]); setEntries([]); return; }
     void loadRuns(seasonId).catch(cause => setError(cause instanceof Error ? cause.message : "Unable to load qualification history."));
   }, [authorized, seasonId, loadRuns]);
+
+  async function transition(run: Run, action: "review" | "approve") {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: rpcError } = await getSupabaseBrowserClient().rpc("lrml_transition_cup_qualification_run", {
+        p_run_id: run.id,
+        p_action: action,
+        p_note: null,
+      });
+      if (rpcError) throw rpcError;
+      const result = data as { status: string };
+      setNotice(result.status === "reviewed"
+        ? "Qualification snapshot marked reviewed. It is not yet approved for use."
+        : "Qualification snapshot approved after the database rechecked completeness and current model eligibility.");
+      await loadRuns(seasonId);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Qualification review action failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function generate() {
     if (!seasonId) return;
@@ -96,7 +117,7 @@ export default function CupQualificationsPage() {
         <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
         <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
         <h1 className="mt-3 text-4xl font-black">Cup qualification engine</h1>
-        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Generate an auditable qualification snapshot from a completed season. This first stage automates the league-table pathways for the League Cup, Champions Cup and Duel Cup. It does not create draws, fixtures or results.</p>
+        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Generate an auditable qualification snapshot from a completed season. This stage automates the league-table pathways for the League Cup, Champions Cup and Duel Cup, then requires a separate Commissioner review and approval before the snapshot can be used. It does not create draws, fixtures or results.</p>
 
         {loading && <p className="mt-8">Checking Commissioner access…</p>}
         {!loading && !authorized && <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6"><h2 className="font-bold text-[#ffb52e]">Commissioner access required.</h2><Link href="/register/" className="mt-3 inline-block text-sm text-[#00d9ff]">Sign in →</Link></section>}
@@ -116,8 +137,16 @@ export default function CupQualificationsPage() {
           {notice && <p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
 
           <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
-            <h2 className="text-xl font-black">Qualification history</h2>
-            {runs.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No qualification snapshots have been generated for this season.</p> : runs.map(run => <div key={run.id} className="mt-4 rounded-xl border border-[#365575] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{new Date(run.generated_at).toLocaleString()}</strong><span className="text-xs font-bold uppercase text-[#00d9ff]">{run.status}</span></div><p className="mt-2 text-xs text-[#8ca9c8]">{run.notes}</p></div>)}
+            <h2 className="text-xl font-black">Qualification history</h2><p className="mt-2 text-sm text-[#a9bfd8]">Generated snapshots must be reviewed and then approved. Approval rechecks all 96 expected entries and confirms every qualified model remains approved and eligibility-verified.</p>
+            {runs.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No qualification snapshots have been generated for this season.</p> : runs.map(run => <div key={run.id} className="mt-4 rounded-xl border border-[#365575] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{new Date(run.generated_at).toLocaleString()}</strong><span className="text-xs font-bold uppercase text-[#00d9ff]">{run.status}</span></div><p className="mt-2 text-xs text-[#8ca9c8]">{run.notes}</p>
+              {run.reviewed_at && <p className="mt-2 text-xs text-[#8ca9c8]">Reviewed: {new Date(run.reviewed_at).toLocaleString()}</p>}
+              {run.approved_at && <p className="mt-1 text-xs text-[#8ca9c8]">Approved: {new Date(run.approved_at).toLocaleString()}</p>}
+              {run.id === runs[0]?.id && <div className="mt-4 flex flex-wrap gap-3">
+                {run.status === "generated" && <button type="button" disabled={busy} onClick={() => void transition(run, "review")} className="rounded-full border border-[#ffb52e]/60 px-4 py-2 text-xs font-black text-[#ffcf70] disabled:opacity-50">{busy ? "Working…" : "Mark as reviewed"}</button>}
+                {run.status === "reviewed" && <button type="button" disabled={busy} onClick={() => void transition(run, "approve")} className="rounded-full bg-[#00d9ff] px-4 py-2 text-xs font-black text-[#081426] disabled:opacity-50">{busy ? "Working…" : "Approve qualification snapshot"}</button>}
+                {run.status === "approved" && <span className="text-xs font-bold text-[#8ee7b0]">Approved snapshot · ready for downstream cup setup</span>}
+              </div>}
+            </div>)}
           </section>
 
           {Object.entries(grouped).map(([slug, rows]) => <section key={slug} className="mt-6 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
