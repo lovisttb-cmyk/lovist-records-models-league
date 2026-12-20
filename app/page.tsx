@@ -20,7 +20,7 @@ const features = [
 
 const navItems = [
   ["Divisions", "/divisions/"], ["Models", "/models/"], ["Fixtures", "/fixtures/"],
-  ["Results", "/results/"], ["Standings", "/standings/"], ["Rankings", "/rankings/"],
+  ["Results", "/results/"], ["Standings", "/standings/"], ["Rankings", "/rankings/"], ["Cups", "/cups/"],
   ["History", "/history/"], ["Season Calendar", "/calendar/"], ["Regulations", "/regulations/"], ["Judging", "/judging/"],
   ["Awards", "/awards/"], ["Media", "/media/"], ["Judge portal", "/judge/"],
 ];
