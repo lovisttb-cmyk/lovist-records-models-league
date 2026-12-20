@@ -78,6 +78,10 @@ begin
         v_ineligible_count;
     end if;
 
+    -- Serialize approvals for a season so concurrent Commissioners cannot
+    -- leave two approved snapshots active.
+    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(v_run.season_id::text, 73));
+
     -- Keep exactly one approved qualification snapshot per season.
     -- Superseding the previous approval and approving its replacement are
     -- atomic, after all completeness and eligibility checks have passed.
