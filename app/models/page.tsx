@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import LrmlEditorialBanner from "@/components/lrml-editorial-banner";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type PublicModel = {
@@ -26,6 +26,20 @@ export default function ModelsPage() {
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [countryFilter, setCountryFilter] = useState("all");
+  const [genderFilter, setGenderFilter] = useState("all");
+
+  const countries = useMemo(() => [...new Set(models.map((model) => model.country).filter((country): country is string => Boolean(country)))].sort((a, b) => a.localeCompare(b)), [models]);
+  const filteredModels = useMemo(() => {
+    const term = search.trim().toLocaleLowerCase();
+    return models.filter((model) => {
+      const matchesSearch = !term || [model.public_name, model.country ?? "", model.biography ?? ""].some((value) => value.toLocaleLowerCase().includes(term));
+      const matchesCountry = countryFilter === "all" || model.country === countryFilter;
+      const matchesGender = genderFilter === "all" || model.gender_category === genderFilter;
+      return matchesSearch && matchesCountry && matchesGender;
+    });
+  }, [models, search, countryFilter, genderFilter]);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +128,35 @@ export default function ModelsPage() {
 
         <LrmlEditorialBanner variant="models" />
 
+        {!loading && !error && models.length > 0 && (
+          <section aria-label="Filter public model profiles" className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-5">
+            <div className="grid gap-4 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr]">
+              <label className="text-xs font-bold tracking-wide text-[#a9bfd8]">
+                SEARCH MODELS
+                <input value={search} onChange={(event) => setSearch(event.target.value)} type="search" placeholder="Search name, country or biography" className="mt-2 w-full rounded-xl border border-[#355575] bg-[#081426] px-4 py-3 text-sm text-white outline-none placeholder:text-[#7892ad] focus:border-[#00d9ff]" />
+              </label>
+              <label className="text-xs font-bold tracking-wide text-[#a9bfd8]">
+                COUNTRY
+                <select value={countryFilter} onChange={(event) => setCountryFilter(event.target.value)} className="mt-2 w-full rounded-xl border border-[#355575] bg-[#081426] px-4 py-3 text-sm text-white outline-none focus:border-[#00d9ff]">
+                  <option value="all">All countries</option>
+                  {countries.map((country) => <option key={country} value={country}>{country}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-bold tracking-wide text-[#a9bfd8]">
+                CATEGORY
+                <select value={genderFilter} onChange={(event) => setGenderFilter(event.target.value)} className="mt-2 w-full rounded-xl border border-[#355575] bg-[#081426] px-4 py-3 text-sm text-white outline-none focus:border-[#00d9ff]">
+                  <option value="all">All categories</option>
+                  {[...new Set(models.map((model) => model.gender_category).filter((value): value is string => Boolean(value)))].sort().map((value) => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-[#8ca9c8]" aria-live="polite">
+              <span>Showing {filteredModels.length} of {models.length} approved public profiles</span>
+              {(search || countryFilter !== "all" || genderFilter !== "all") && <button type="button" onClick={() => { setSearch(""); setCountryFilter("all"); setGenderFilter("all"); }} className="font-bold text-[#00d9ff] underline underline-offset-4">Clear filters</button>}
+            </div>
+          </section>
+        )}
+
         {loading && <p className="mt-10 text-sm text-[#a9bfd8]">Loading public model profiles…</p>}
         {error && <p role="alert" className="mt-10 rounded-xl border border-[#805f35] bg-[#10233d] p-5 text-sm text-[#ffb52e]">Public model profiles could not be loaded. {error}</p>}
 
@@ -125,9 +168,13 @@ export default function ModelsPage() {
           </div>
         )}
 
+        {!loading && !error && models.length > 0 && filteredModels.length === 0 && (
+          <p className="mt-8 rounded-2xl border border-dashed border-[#355675] bg-[#10233d] p-8 text-sm text-[#a9bfd8]">No public models match these filters. Try a different search or clear the filters.</p>
+        )}
+
         {!loading && !error && models.length > 0 && (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {models.map((model) => (
+            {filteredModels.map((model) => (
               <article key={model.id} className="group overflow-hidden rounded-2xl border border-[#24415f] bg-[#10233d] shadow-lg shadow-black/20 transition hover:-translate-y-1 hover:border-[#00d9ff]/60">
                 <Link href={`/models/profile/?id=${encodeURIComponent(model.id)}`} className="block">
                   <div className="relative aspect-[4/5] overflow-hidden bg-[#0b1b31]">
