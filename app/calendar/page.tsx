@@ -22,11 +22,11 @@ const fallbackEvents = [
 ];
 
 function escapeCalendarText(value: string) {
-  return value.replace(/\\\\/g, "\\\\\\\\").replace(/\\n/g, "\\\\n").replace(/,/g, "\\\\,").replace(/;/g, "\\\\;");
+  return value.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 }
 
 function calendarTimestamp(value: string) {
-  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\\.\\d{3}Z$/, "Z");
+  return new Date(value).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
 }
 
 function downloadCalendar(season: Season | null) {
@@ -44,16 +44,16 @@ function downloadCalendar(season: Season | null) {
     const end = calendarTimestamp(new Date(new Date(event.start).getTime() + 60 * 60 * 1000).toISOString());
     return [
       "BEGIN:VEVENT",
-      `UID:lrml-2027-milestone-${index + 1}@lovist-records-models-league`,
-      `DTSTAMP:${stamp}`,
-      `DTSTART:${start}`,
-      `DTEND:${end}`,
-      `SUMMARY:${escapeCalendarText(event.title)}`,
-      `DESCRIPTION:${escapeCalendarText(event.detail + " Times are West Africa Time (WAT).")}`,
+      \`UID:lrml-2027-milestone-\${index + 1}@lovist-records-models-league\`,
+      \`DTSTAMP:\${stamp}\`,
+      \`DTSTART:\${start}\`,
+      \`DTEND:\${end}\`,
+      \`SUMMARY:\${escapeCalendarText(event.title)}\`,
+      \`DESCRIPTION:\${escapeCalendarText(event.detail + " Times are West Africa Time (WAT).")}\`,
       "END:VEVENT",
-    ].join("\\r\\n");
+    ].join("\r\n");
   });
-  const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lovist Records//LRML Season Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...events, "END:VCALENDAR"].join("\\r\\n");
+  const content = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lovist Records//LRML Season Calendar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...events, "END:VCALENDAR"].join("\r\n");
   const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
@@ -64,7 +64,6 @@ function downloadCalendar(season: Season | null) {
   anchor.remove();
   URL.revokeObjectURL(url);
 }
-
 function formatDate(value: string | null) {
   if (!value) return "To be announced";
   return new Date(value).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Africa/Lagos" });
