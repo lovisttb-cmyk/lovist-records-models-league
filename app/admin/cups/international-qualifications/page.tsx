@@ -120,6 +120,12 @@ export default function InternationalQualificationsPage() {
     entry.models.adult_eligibility_confirmed !== true ||
     !entry.models.eligibility_verified_at
   );
+  const eligibilityIssueCounts = {
+    missingModel: eligibilityReview.filter(entry => !entry.models).length,
+    notApproved: eligibilityReview.filter(entry => Boolean(entry.models && entry.models.status !== "approved")).length,
+    adultUnconfirmed: eligibilityReview.filter(entry => Boolean(entry.models && entry.models.adult_eligibility_confirmed !== true)).length,
+    missingTimestamp: eligibilityReview.filter(entry => Boolean(entry.models && !entry.models.eligibility_verified_at)).length,
+  };
 
   const grouped=entries.reduce<Record<string,Entry[]>>((acc,item)=>{(acc[item.cup_type_slug]??=[]).push(item);return acc;},{});
   const groupCounts = (rows: Entry[], key: "country_name_snapshot" | "continent_snapshot") =>
@@ -152,6 +158,12 @@ export default function InternationalQualificationsPage() {
           <span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span>
         </div>
         <button type="button" disabled={!eligibilityReview.length} onClick={exportEligibilityReview} className="mt-4 rounded-full border border-red-400/50 px-5 py-2 text-sm font-bold text-red-200 disabled:opacity-40">Export entries needing review as CSV</button>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="rounded-lg border border-[#365575] bg-[#0b1b30] p-3"><p className="text-xs text-[#a9bfd8]">Missing model record</p><strong className="mt-1 block text-xl">{eligibilityIssueCounts.missingModel}</strong></div>
+          <div className="rounded-lg border border-[#365575] bg-[#0b1b30] p-3"><p className="text-xs text-[#a9bfd8]">Not approved</p><strong className="mt-1 block text-xl">{eligibilityIssueCounts.notApproved}</strong></div>
+          <div className="rounded-lg border border-[#365575] bg-[#0b1b30] p-3"><p className="text-xs text-[#a9bfd8]">Adult eligibility unconfirmed</p><strong className="mt-1 block text-xl">{eligibilityIssueCounts.adultUnconfirmed}</strong></div>
+          <div className="rounded-lg border border-[#365575] bg-[#0b1b30] p-3"><p className="text-xs text-[#a9bfd8]">Missing verification time</p><strong className="mt-1 block text-xl">{eligibilityIssueCounts.missingTimestamp}</strong></div>
+        </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">Compares saved international cup entries with each model's current approval and adult-eligibility verification fields. This is a read-only warning; it does not rewrite the historical country or continent snapshot, remove entries, or suspend models.</p>
         {eligibilityReview.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">All loaded international entries currently point to approved models with adult eligibility confirmed and a verification timestamp.</p> : <div className="mt-4 space-y-3">{eligibilityReview.map(entry => <article key={entry.id} className="rounded-xl border border-red-400/30 bg-[#0b1b30] p-4"><h3 className="font-bold">{entry.models?.public_name ?? "Model record unavailable"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{cupNames[entry.cup_type_slug] ?? entry.cup_type_slug} · {entry.country_name_snapshot} · {entry.continent_snapshot}</p><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-200">{!entry.models && <li>Model record could not be loaded.</li>}{entry.models && entry.models.status !== "approved" && <li>Current model status: {entry.models.status}.</li>}{entry.models && entry.models.adult_eligibility_confirmed !== true && <li>Adult eligibility is not currently confirmed.</li>}{entry.models && !entry.models.eligibility_verified_at && <li>No current eligibility verification timestamp is recorded.</li>}</ul></article>)}</div>}
       </section>
