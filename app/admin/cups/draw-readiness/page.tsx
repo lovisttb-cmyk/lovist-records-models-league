@@ -8,6 +8,7 @@ type Edition = { id: string; season_id: string; cup_type_slug: string; status: s
 type Rule = { competition_id: string; status: string; approved_at: string | null };
 type Run = { id: string; season_id: string; status: string; approved_at: string | null; generated_at: string };
 type ExternalEntry = { competition_id: string; status: "pending" | "approved" | "rejected" };
+type QualificationEntry = { run_id: string; cup_type_slug: string; qualification_source: string };
 type PendingPathway = { cup: string; detail: string };
 
 const pending: PendingPathway[] = [
@@ -28,6 +29,7 @@ export default function CupDrawReadinessPage() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [runs, setRuns] = useState<Run[]>([]);
   const [externalEntries, setExternalEntries] = useState<ExternalEntry[]>([]);
+  const [qualificationEntries, setQualificationEntries] = useState<QualificationEntry[]>([]);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -52,10 +54,17 @@ export default function CupDrawReadinessPage() {
       if (ruleResult.error) throw ruleResult.error;
       if (runResult.error) throw runResult.error;
       if (entryResult.error) throw entryResult.error;
+      const approvedRuns = (runResult.data ?? []) as Run[];
+      const approvedRunIds = approvedRuns.map(run => run.id);
+      const qualificationResult = approvedRunIds.length
+        ? await db.from("cup_qualification_entries").select("run_id,cup_type_slug,qualification_source").in("run_id", approvedRunIds)
+        : { data: [], error: null };
+      if (qualificationResult.error) throw qualificationResult.error;
       setEditions((editionResult.data ?? []) as unknown as Edition[]);
       setRules((ruleResult.data ?? []) as Rule[]);
       setRuns((runResult.data ?? []) as Run[]);
       setExternalEntries((entryResult.data ?? []) as ExternalEntry[]);
+      setQualificationEntries((qualificationResult.data ?? []) as QualificationEntry[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load cup draw readiness.");
     } finally { setLoading(false); }
@@ -82,8 +91,15 @@ export default function CupDrawReadinessPage() {
               const approvedRule = rules.find(rule => rule.competition_id === edition.id);
               const approvedRun = runs.find(run => run.season_id === edition.season_id);
               const hasLeagueSnapshotPathway = leagueSnapshotPathways.has(edition.cup_type_slug);
-              const completeSourceReady = edition.cup_type_slug === "models-league-cup" && Boolean(approvedRun);
               const isChallengeCup = edition.cup_type_slug === "models-challenge-cup";
+              const snapshotRows = approvedRun ? qualificationEntries.filter(entry => entry.run_id === approvedRun.id && entry.cup_type_slug === edition.cup_type_slug) : [];
+              const challengeLeagueSnapshot = snapshotRows.filter(entry => entry.qualification_source === "league_membership").length;
+              const challengeExternalSnapshot = snapshotRows.filter(entry => entry.qualification_source === "external_registration").length;
+              const completeSourceReady = edition.cup_type_slug === "models-league-cup"
+                ? Boolean(approvedRun && snapshotRows.length === 60)
+                : isChallengeCup
+                  ? Boolean(approvedRun && challengeLeagueSnapshot === 60 && challengeExternalSnapshot === approvedExternal)
+                  : false;
               const challengeEntries = externalEntries.filter(entry => entry.competition_id === edition.id);
               const approvedExternal = challengeEntries.filter(entry => entry.status === "approved").length;
               const pendingExternal = challengeEntries.filter(entry => entry.status === "pending").length;
@@ -101,7 +117,7 @@ export default function CupDrawReadinessPage() {
                     <p className="text-[#b8cbe0]">Pending <strong className="block text-lg text-[#ffcf70]">{pendingExternal}</strong></p>
                     <p className="text-[#b8cbe0]">Rejected <strong className="block text-lg text-[#a9bfd8]">{rejectedExternal}</strong></p>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Approved external entries are tracked separately from league membership. They are not yet incorporated into an approved Challenge Cup entrant snapshot or draw.</p>
+                  <div className="mt-4 border-t border-[#365575] pt-3 text-sm text-[#b8cbe0]">\n                    <p>Approved snapshot: <strong className="text-[#8ee7b0]">{approvedRun ? `${snapshotRows.length} Challenge Cup entries` : "No approved snapshot"}</strong></p>\n                    <p className="mt-1 text-xs text-[#a9bfd8]">Snapshot breakdown: {challengeLeagueSnapshot} league + {challengeExternalSnapshot} external. Current approved external registrations: {approvedExternal}.</p>\n                    {approvedRun && challengeExternalSnapshot !== approvedExternal && <p className="mt-2 text-xs font-bold text-[#ffcf70]">Snapshot is out of date. Regenerate, review and approve qualifications before draw setup.</p>}\n                  </div>\n                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
                 </div>}
                 {hasLeagueSnapshotPathway && edition.cup_type_slug !== "models-league-cup" && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">The approved snapshot supplies only the league-position entrants for this competition. Cup-winner or runner-up entries are still required.</p>}
