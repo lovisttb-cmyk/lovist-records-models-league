@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Country = { id: string; country_name: string; iso_alpha2: string | null; continent: string; is_active: boolean };
+type Country = { id: string; country_name: string; iso_alpha2: string | null; continent: string; is_active: boolean };\ntype EligibleModel = { id: string; public_name: string; country: string | null };
 const continents = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
 const field = "mt-2 w-full rounded-xl border border-[#315579] bg-[#081426] px-4 py-3 text-sm text-[#eaf2fc]";
 
@@ -12,7 +12,7 @@ export default function InternationalCountriesPage() {
   const [authorized, setAuthorized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [countries, setCountries] = useState<Country[]>([]);
+  const [countries, setCountries] = useState<Country[]>([]);\n  const [eligibleModels, setEligibleModels] = useState<EligibleModel[]>([]);
   const [countryName, setCountryName] = useState("");
   const [iso, setIso] = useState("");
   const [continent, setContinent] = useState("Africa");
@@ -37,6 +37,14 @@ export default function InternationalCountriesPage() {
         .select("id,country_name,iso_alpha2,continent,is_active").order("country_name");
       if (queryError) throw queryError;
       setCountries((data ?? []) as Country[]);
+      const { data: modelData, error: modelError } = await db.from("models")
+        .select("id,public_name,country")
+        .eq("status", "approved")
+        .eq("adult_eligibility_confirmed", true)
+        .not("eligibility_verified_at", "is", null)
+        .order("public_name");
+      if (modelError) throw modelError;
+      setEligibleModels((modelData ?? []) as EligibleModel[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load country mappings.");
     } finally { setLoading(false); }
@@ -68,6 +76,9 @@ export default function InternationalCountriesPage() {
   }
 
   const activeCount = countries.filter(item => item.is_active).length;
+  const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
+  const unmappedModels = eligibleModels.filter(model => !normalizeCountry(model.country) || !activeCountryNames.has(normalizeCountry(model.country)));
   return (
     <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
       <div className="mx-auto max-w-5xl">
@@ -85,6 +96,12 @@ export default function InternationalCountriesPage() {
           </section>
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
+          <section className="mt-7 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">International eligibility mapping check</h2><strong className={unmappedModels.length ? "text-[#ffcf70]" : "text-[#8ee7b0]"}>{unmappedModels.length} requiring review</strong></div>
+            <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">Compares approved models whose adult eligibility has been independently verified against active country mappings. Blank, inactive or unmatched country labels block international qualification generation.</p>
+            <p className="mt-3 text-xs text-[#8ca9c8]">{eligibleModels.length} eligible models checked · {eligibleModels.length - unmappedModels.length} matched to an active country record.</p>
+            {unmappedModels.length > 0 ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="text-[#ffcf70]"><tr><th className="py-2 pr-4">Model</th><th className="py-2">Profile country</th></tr></thead><tbody>{unmappedModels.map(model => <tr key={model.id} className="border-t border-[#365575]"><td className="py-3 pr-4 font-bold">{model.public_name}</td><td className="py-3">{model.country?.trim() || "Missing country"}</td></tr>)}</tbody></table></div> : <p className="mt-4 rounded-xl border border-[#8ee7b0]/30 p-4 text-sm text-[#8ee7b0]">All currently eligible models match an active country mapping.</p>}
+          </section>
           <form onSubmit={save} className="mt-7 grid gap-4 rounded-2xl border border-[#24415f] bg-[#10233d] p-6 sm:grid-cols-2">
             <h2 className="text-xl font-black sm:col-span-2">{editing ? "Edit country mapping" : "Add a country mapping"}</h2>
             <label className="text-xs font-bold">COUNTRY NAME<input required maxLength={100} value={countryName} onChange={event => setCountryName(event.target.value)} className={field} placeholder="e.g. Nigeria" /></label>
