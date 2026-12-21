@@ -55,7 +55,7 @@ export default function CupRegulationsPage() {
     if (selectedRule) {
       setDraft({ format_details: selectedRule.format_details, draw_method: selectedRule.draw_method, progression_rules: selectedRule.progression_rules, tie_break_rules: selectedRule.tie_break_rules, eligibility_notes: selectedRule.eligibility_notes, regulations: selectedRule.regulations });
     } else setDraft(emptyDraft);
-  }, [selectedId, selectedRule?.id]);
+  }, [selectedId, selectedRule]);
 
   function change(field: keyof Draft, value: string) { setDraft(current => ({ ...current, [field]: value })); }
 
