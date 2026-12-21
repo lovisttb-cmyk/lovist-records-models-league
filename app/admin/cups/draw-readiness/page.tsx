@@ -120,7 +120,12 @@ export default function CupDrawReadinessPage() {
               const isInternational = ["models-nations-cup", "models-intercontinental-cup", "models-world-cup"].includes(edition.cup_type_slug);
               const internationalRows = approvedRun ? internationalEntries.filter(entry => entry.run_id === approvedRun.id && entry.cup_type_slug === edition.cup_type_slug) : [];
               const internationalModels = new Set(internationalRows.map(entry => entry.model_id));
-              const internationalEligibilityIssues = internationalRows.filter(entry => !entry.models || entry.models.status !== "approved" || entry.models.adult_eligibility_confirmed !== true || !entry.models.eligibility_verified_at);
+              const internationalEligibilityIssues = internationalRows.filter(entry => !entry.models || entry.models.status !== "approved" || entry.models.adult_eligibility_confirmed !== true || !entry.models.eligibility_verified_at);              const internationalEligibilityIssueCounts = {
+                missingModel: internationalEligibilityIssues.filter(entry => !entry.models).length,
+                notApproved: internationalEligibilityIssues.filter(entry => Boolean(entry.models && entry.models.status !== "approved")).length,
+                adultUnconfirmed: internationalEligibilityIssues.filter(entry => Boolean(entry.models && entry.models.adult_eligibility_confirmed !== true)).length,
+                missingTimestamp: internationalEligibilityIssues.filter(entry => Boolean(entry.models && !entry.models.eligibility_verified_at)).length,
+              };
               const internationalCountries = new Set(internationalRows.map(entry => entry.country_name_snapshot));
               const internationalContinents = new Set(internationalRows.map(entry => entry.continent_snapshot));
               const internationalReady = internationalRows.length > 0 && internationalModels.size === internationalRows.length &&
@@ -166,7 +171,12 @@ export default function CupDrawReadinessPage() {
                     <p className="text-[#b8cbe0]">Countries <strong className="block text-lg text-[#eaf2fc]">{internationalCountries.size}</strong></p>
                     <p className="text-[#b8cbe0]">Continents <strong className="block text-lg text-[#eaf2fc]">{internationalContinents.size}</strong></p>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{!internationalReady ? "Generate international entries after every eligible model has an active country-registry mapping. An empty or missing snapshot is not draw-ready." : internationalEligibilityIssues.length > 0 ? internationalEligibilityIssues.length + " saved entries have unresolved current model-eligibility flags. Review them before draw readiness can pass." : "A non-empty international entry snapshot is available and every saved entrant currently has approved status, confirmed adult eligibility and a verification timestamp. Competition-specific group sizes, draw rules and fixtures still require approved regulations and a separate draw workflow."}</p>
+                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{!internationalReady ? "Generate international entries after every eligible model has an active country-registry mapping. An empty or missing snapshot is not draw-ready." : internationalEligibilityIssues.length > 0 ? internationalEligibilityIssues.length + " saved entries have unresolved current model-eligibility flags. Review them before draw readiness can pass." : "A non-empty international entry snapshot is available and every saved entrant currently has approved status, confirmed adult eligibility and a verification timestamp. Competition-specific group sizes, draw rules and fixtures still require approved regulations and a separate draw workflow."}</p>                  {internationalEligibilityIssues.length > 0 && <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <p className="rounded-lg border border-[#365575] p-2 text-xs text-[#b8cbe0]">Missing model <strong className="block text-base text-[#ffcf70]">{internationalEligibilityIssueCounts.missingModel}</strong></p>
+                    <p className="rounded-lg border border-[#365575] p-2 text-xs text-[#b8cbe0]">Not approved <strong className="block text-base text-[#ffcf70]">{internationalEligibilityIssueCounts.notApproved}</strong></p>
+                    <p className="rounded-lg border border-[#365575] p-2 text-xs text-[#b8cbe0]">Adult eligibility <strong className="block text-base text-[#ffcf70]">{internationalEligibilityIssueCounts.adultUnconfirmed}</strong></p>
+                    <p className="rounded-lg border border-[#365575] p-2 text-xs text-[#b8cbe0]">Missing timestamp <strong className="block text-base text-[#ffcf70]">{internationalEligibilityIssueCounts.missingTimestamp}</strong></p>
+                  </div>}
                   {internationalEligibilityIssues.length > 0 && <Link href="/admin/cups/international-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#ffcf70]">Review international eligibility flags →</Link>}
                   <Link href="/admin/cups/international-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Manage international qualifications →</Link>
                 </div>}
