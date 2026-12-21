@@ -133,6 +133,37 @@ export default function InternationalCountriesPage() {
   const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
   const inactiveUsedCountries = eligibleModels.filter(model => { const name = normalizeCountry(model.country); return !!name && countries.some(item => !item.is_active && normalizeCountry(item.country_name) === name); });
   const unmappedModels = eligibleModels.filter(model => !normalizeCountry(model.country) || !activeCountryNames.has(normalizeCountry(model.country)));
+  const unmappedCountryLabels = Object.entries(unmappedModels.reduce<Record<string, { count: number; models: string[] }>>((acc, model) => {
+    const label = model.country?.trim() || "Missing country";
+    const key = label.toLocaleLowerCase();
+    if (!acc[key]) acc[key] = { count: 0, models: [] };
+    acc[key].count += 1;
+    acc[key].models.push(model.public_name);
+    return acc;
+  }, {})).map(([key, value]) => ({
+    label: key === "missing country" ? "Missing country" : (unmappedModels.find(model => (model.country?.trim() || "Missing country").toLocaleLowerCase() === key)?.country?.trim() || "Missing country"),
+    count: value.count,
+    models: value.models.sort((a, b) => a.localeCompare(b)),
+  })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+  function exportUnmatchedLabels() {
+    if (!unmappedCountryLabels.length) return;
+    const quote = (value: string) => '"' + value.replace(/"/g, '""') + '"';
+    const rows = [
+      ["Unmatched profile country label", "Eligible model count", "Eligible models"],
+      ...unmappedCountryLabels.map(item => [item.label, String(item.count), item.models.join("; ")]),
+    ];
+    const csv = "\uFEFF" + rows.map(row => row.map(quote).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "lrml-unmatched-profile-country-labels.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
   return (
     <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
       <div className="mx-auto max-w-5xl">
@@ -156,6 +187,15 @@ export default function InternationalCountriesPage() {
             <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">Compares approved models whose adult eligibility has been independently verified against active country mappings. Blank, inactive or unmatched country labels block international qualification generation.</p>
             <p className="mt-3 text-xs text-[#8ca9c8]">{eligibleModels.length} eligible models checked · {eligibleModels.length - unmappedModels.length} matched to an active country record.</p>
             {unmappedModels.length > 0 ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="text-[#ffcf70]"><tr><th className="py-2 pr-4">Model</th><th className="py-2">Profile country</th></tr></thead><tbody>{unmappedModels.map(model => <tr key={model.id} className="border-t border-[#365575]"><td className="py-3 pr-4 font-bold">{model.public_name}</td><td className="py-3">{model.country?.trim() || "Missing country"}</td></tr>)}</tbody></table></div> : <p className="mt-4 rounded-xl border border-[#8ee7b0]/30 p-4 text-sm text-[#8ee7b0]">All currently eligible models match an active country mapping.</p>}
+          </section>
+          <section className="mt-7 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-xl font-black">Unmatched profile country labels</h2>
+              <button type="button" onClick={exportUnmatchedLabels} disabled={!unmappedCountryLabels.length} className="rounded-lg border border-[#00d9ff] px-4 py-2 text-xs font-bold text-[#9eeeff] disabled:opacity-40">Export review CSV</button>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">Groups eligible model profiles by their exact unmatched country label so the Commissioner can review spelling variants, legacy names and missing values. This is a review aid only: it does not create aliases, merge country records or change model profiles.</p>
+            <p className="mt-3 text-xs text-[#8ca9c8]">{unmappedCountryLabels.length} distinct unmatched labels across {unmappedModels.length} eligible model profiles.</p>
+            {unmappedCountryLabels.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-[#ffcf70]"><tr><th className="py-2 pr-4">Profile country label</th><th className="py-2 pr-4">Models</th><th className="py-2">Eligible model names</th></tr></thead><tbody>{unmappedCountryLabels.map(item => <tr key={item.label} className="border-t border-[#365575]"><td className="py-3 pr-4 font-bold">{item.label}</td><td className="py-3 pr-4">{item.count}</td><td className="py-3 text-[#a9bfd8]">{item.models.join(", ")}</td></tr>)}</tbody></table></div> : <p className="mt-4 rounded-xl border border-[#8ee7b0]/30 p-4 text-sm text-[#8ee7b0]">No unmatched profile country labels were found.</p>}
           </section>
           <section className="mt-7 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">ISO registry quality audit</h2><strong className={activeMissingIso.length ? "text-[#ffcf70]" : "text-[#8ee7b0]"}>{activeMissingIso.length} active records need ISO review</strong></div>
