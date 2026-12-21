@@ -91,9 +91,9 @@ export default function InternationalCountriesPage() {
 
   const activeCount = countries.filter(item => item.is_active).length;
   const activeMissingIso = countries.filter(item => item.is_active && !item.iso_alpha2?.trim()).sort((a, b) => a.country_name.localeCompare(b.country_name));
-  const inactiveUsedCountries = eligibleModels.filter(model => { const name = normalizeCountry(model.country); return !!name && countries.some(item => !item.is_active && normalizeCountry(item.country_name) === name); });
   const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
   const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
+  const inactiveUsedCountries = eligibleModels.filter(model => { const name = normalizeCountry(model.country); return !!name && countries.some(item => !item.is_active && normalizeCountry(item.country_name) === name); });
   const unmappedModels = eligibleModels.filter(model => !normalizeCountry(model.country) || !activeCountryNames.has(normalizeCountry(model.country)));
   return (
     <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
