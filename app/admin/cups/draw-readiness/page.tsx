@@ -95,15 +95,18 @@ export default function CupDrawReadinessPage() {
               const snapshotRows = approvedRun ? qualificationEntries.filter(entry => entry.run_id === approvedRun.id && entry.cup_type_slug === edition.cup_type_slug) : [];
               const challengeLeagueSnapshot = snapshotRows.filter(entry => entry.qualification_source === "league_membership").length;
               const challengeExternalSnapshot = snapshotRows.filter(entry => entry.qualification_source === "external_registration").length;
+              const challengeEntries = externalEntries.filter(entry => entry.competition_id === edition.id);
+              const approvedExternal = challengeEntries.filter(entry => entry.status === "approved").length;
+              const pendingExternal = challengeEntries.filter(entry => entry.status === "pending").length;
+              const rejectedExternal = challengeEntries.filter(entry => entry.status === "rejected").length;
+              const leaguePositionSnapshot = snapshotRows.filter(entry => entry.qualification_source === "league_position").length;
+              const expectedLeaguePositionCount = edition.cup_type_slug === "models-champions-cup" || edition.cup_type_slug === "models-duel-cup" ? 18 : 0;
+              const leaguePositionPathwayReady = Boolean(approvedRun && expectedLeaguePositionCount > 0 && leaguePositionSnapshot === expectedLeaguePositionCount);
               const completeSourceReady = edition.cup_type_slug === "models-league-cup"
                 ? Boolean(approvedRun && snapshotRows.length === 60)
                 : isChallengeCup
                   ? Boolean(approvedRun && challengeLeagueSnapshot === 60 && challengeExternalSnapshot === approvedExternal)
                   : false;
-              const challengeEntries = externalEntries.filter(entry => entry.competition_id === edition.id);
-              const approvedExternal = challengeEntries.filter(entry => entry.status === "approved").length;
-              const pendingExternal = challengeEntries.filter(entry => entry.status === "pending").length;
-              const rejectedExternal = challengeEntries.filter(entry => entry.status === "rejected").length;
               return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && completeSourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && completeSourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
                 <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
@@ -120,7 +123,10 @@ export default function CupDrawReadinessPage() {
                   <div className="mt-4 border-t border-[#365575] pt-3 text-sm text-[#b8cbe0]">\n                    <p>Approved snapshot: <strong className="text-[#8ee7b0]">{approvedRun ? `${snapshotRows.length} Challenge Cup entries` : "No approved snapshot"}</strong></p>\n                    <p className="mt-1 text-xs text-[#a9bfd8]">Snapshot breakdown: {challengeLeagueSnapshot} league + {challengeExternalSnapshot} external. Current approved external registrations: {approvedExternal}.</p>\n                    {approvedRun && challengeExternalSnapshot !== approvedExternal && <p className="mt-2 text-xs font-bold text-[#ffcf70]">Snapshot is out of date. Regenerate, review and approve qualifications before draw setup.</p>}\n                  </div>\n                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
                 </div>}
-                {hasLeagueSnapshotPathway && edition.cup_type_slug !== "models-league-cup" && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">The approved snapshot supplies only the league-position entrants for this competition. Cup-winner or runner-up entries are still required.</p>}
+                {hasLeagueSnapshotPathway && edition.cup_type_slug !== "models-league-cup" && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                  <p className="text-[#b8cbe0]">League-position qualifiers in approved snapshot: <strong className={leaguePositionPathwayReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{leaguePositionSnapshot} / {expectedLeaguePositionCount}</strong></p>
+                  <p className="mt-2 text-xs leading-5 text-[#ffcf70]">The approved snapshot covers only the league-position pathway. {edition.cup_type_slug === "models-champions-cup" ? "Cup winners" : "Cup runners-up"} remain a separate required source and must be verified before the competition can be draw-ready.</p>
+                </div>}
                 {!hasLeagueSnapshotPathway && !isChallengeCup && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
                 {edition.cup_type_slug === "models-league-cup" && !approvedRun && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">Generate, review and approve the season qualification snapshot before proceeding.</p>}
                 {!approvedRule && <p className="mt-2 text-xs leading-5 text-[#ffcf70]">Complete and approve this edition's regulations before draw setup.</p>}
