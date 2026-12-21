@@ -1,0 +1,80 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type Run = { id: string; season_id: string; status: string; generated_at: string; seasons: { name: string } | null };
+type Entry = { id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string; models: { public_name: string } | null };
+const cupNames: Record<string,string> = {
+  "models-nations-cup": "Model's Nations Cup",
+  "models-intercontinental-cup": "Model's Intercontinental Cup",
+  "models-world-cup": "Model's World Cup",
+};
+
+export default function InternationalQualificationsPage() {
+  const [authorized,setAuthorized]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
+  const [runs,setRuns]=useState<Run[]>([]),[runId,setRunId]=useState(""),[entries,setEntries]=useState<Entry[]>([]);
+  const [error,setError]=useState(""),[notice,setNotice]=useState("");
+
+  const load=useCallback(async()=>{
+    setLoading(true);setError("");
+    try{
+      const db=getSupabaseBrowserClient();
+      const {data:auth,error:authError}=await db.auth.getUser();if(authError)throw authError;
+      if(!auth.user){setAuthorized(false);return;}
+      const {data:profile,error:profileError}=await db.from("profiles").select("account_role").eq("id",auth.user.id).maybeSingle();if(profileError)throw profileError;
+      const allowed=profile?.account_role==="commissioner";setAuthorized(allowed);if(!allowed)return;
+      const {data,error:runError}=await db.from("cup_qualification_runs").select("id,season_id,status,generated_at,seasons(name)").eq("status","approved").order("generated_at",{ascending:false});if(runError)throw runError;
+      const list=(data??[]) as unknown as Run[];setRuns(list);setRunId(current=>list.some(item=>item.id===current)?current:list[0]?.id??"");
+    }catch(cause){setError(cause instanceof Error?cause.message:"Unable to load international qualification workspace.");}
+    finally{setLoading(false);}
+  },[]);
+  const loadEntries=useCallback(async(id:string)=>{
+    if(!id){setEntries([]);return;}
+    const {data,error:queryError}=await getSupabaseBrowserClient().from("cup_international_qualification_entries")
+      .select("id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot,models(public_name)")
+      .eq("run_id",id).order("cup_type_slug").order("continent_snapshot").order("country_name_snapshot");
+    if(queryError)throw queryError;setEntries((data??[]) as unknown as Entry[]);
+  },[]);
+  useEffect(()=>{void load();},[load]);
+  useEffect(()=>{if(!authorized||!runId){setEntries([]);return;}void loadEntries(runId).catch(cause=>setError(cause instanceof Error?cause.message:"Unable to load international entries."));},[authorized,runId,loadEntries]);
+
+  async function generate(){
+    if(!runId)return;setBusy(true);setError("");setNotice("");
+    try{
+      const {data,error:rpcError}=await getSupabaseBrowserClient().rpc("lrml_generate_international_cup_qualifications",{p_run_id:runId});if(rpcError)throw rpcError;
+      const result=data as {eligible_models:number;nations_cup_entries:number;nations_cup_country_groups:number;intercontinental_cup_entries:number;intercontinental_cup_continent_groups:number;world_cup_entries:number;world_cup_country_count:number;world_cup_continent_count:number};
+      setNotice(`Generated ${result.eligible_models} eligible models across each international competition: Nations Cup ${result.nations_cup_entries} entries / ${result.nations_cup_country_groups} country groups; Intercontinental Cup ${result.intercontinental_cup_entries} entries / ${result.intercontinental_cup_continent_groups} geographic-continent groups; World Cup ${result.world_cup_entries} entries from ${result.world_cup_country_count} countries across ${result.world_cup_continent_count} continents.`);
+      await loadEntries(runId);
+    }catch(cause){setError(cause instanceof Error?cause.message:"International qualifications could not be generated.");}
+    finally{setBusy(false);}
+  }
+
+  const grouped=entries.reduce<Record<string,Entry[]>>((acc,item)=>{(acc[item.cup_type_slug]??=[]).push(item);return acc;},{});
+  return <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8"><div className="mx-auto max-w-6xl">
+    <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
+    <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
+    <h1 className="mt-3 text-4xl font-black">International cup qualification</h1>
+    <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Create auditable Nations Cup, Intercontinental Cup and World Cup entry snapshots from approved models with independently verified adult eligibility and active country mappings. This stage records group membership only; it does not draw groups, set group sizes, schedule fixtures or declare results.</p>
+    {loading&&<p className="mt-8">Checking Commissioner access…</p>}
+    {!loading&&!authorized&&<section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6"><h2 className="font-bold text-[#ffb52e]">Commissioner access required.</h2><Link href="/register/" className="mt-3 inline-block text-sm text-[#00d9ff]">Sign in →</Link></section>}
+    {authorized&&<>
+      <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
+        <label htmlFor="international-run" className="block text-sm font-bold">Approved season qualification snapshot</label>
+        <select id="international-run" value={runId} onChange={event=>setRunId(event.target.value)} className="mt-3 w-full max-w-2xl rounded-xl border border-[#365575] bg-[#081426] px-4 py-3">
+          <option value="">Select an approved snapshot</option>{runs.map(run=><option key={run.id} value={run.id}>{run.seasons?.name??run.season_id} · {new Date(run.generated_at).toLocaleString()}</option>)}
+        </select>
+        <button type="button" disabled={!runId||busy} onClick={()=>void generate()} className="mt-5 block rounded-full bg-[#00d9ff] px-6 py-3 text-sm font-black text-[#081426] disabled:opacity-50">{busy?"Generating…":"Generate international entries"}</button>
+        <p className="mt-3 text-xs leading-5 text-[#8ca9c8]">Every approved, adult-eligibility-verified model must have an exact active country mapping. If any eligible model is unmapped, generation is blocked so no one is silently excluded. Populate and review the <Link href="/admin/cups/international-countries/" className="text-[#00d9ff] underline">country registry</Link> and model profiles first.</p>
+      </section>
+      {error&&<p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
+      {notice&&<p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
+      {Object.entries(grouped).map(([slug,rows])=><section key={slug} className="mt-6 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">{cupNames[slug]??slug}</h2><span className="text-sm font-bold text-[#00d9ff]">{rows.length} entries</span></div>
+        <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="text-[#55bfff]"><tr><th className="py-3 pr-4">Model</th><th className="py-3 pr-4">Country group</th><th className="py-3">Geographic continent</th></tr></thead><tbody>{rows.map(row=><tr key={row.id} className="border-t border-[#24415f] text-[#a9bfd8]"><td className="py-3 pr-4 font-bold text-[#eaf2fc]">{row.models?.public_name??"Approved model"}</td><td className="py-3 pr-4">{row.country_name_snapshot}</td><td className="py-3">{row.continent_snapshot}</td></tr>)}</tbody></table></div>
+      </section>)}
+      {!entries.length&&<p className="mt-6 rounded-xl border border-dashed border-[#365575] p-6 text-sm text-[#a9bfd8]">No international qualification entries are saved for this snapshot yet.</p>}
+    </>}
+  </div></main>;
+}
