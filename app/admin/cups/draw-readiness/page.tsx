@@ -10,7 +10,7 @@ type Run = { id: string; season_id: string; status: string; approved_at: string 
 type ExternalEntry = { competition_id: string; status: "pending" | "approved" | "rejected" };
 type QualificationEntry = { run_id: string; cup_type_slug: string; qualification_source: string };
 type OutcomeEntry = { run_id: string; target_cup_type_slug: string; model_id: string; source_competition_id: string | null; source_division_id: number | null };
-type InternationalEntry = { run_id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string };
+type InternationalEntry = { run_id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string; models: { status: string; adult_eligibility_confirmed: boolean | null; eligibility_verified_at: string | null } | null };
 type PendingPathway = { cup: string; detail: string };
 
 const pending: PendingPathway[] = [
@@ -63,7 +63,7 @@ export default function CupDrawReadinessPage() {
           ? db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id,source_division_id").in("run_id", approvedRunIds)
           : Promise.resolve({ data: [], error: null }),
         approvedRunIds.length
-          ? db.from("cup_international_qualification_entries").select("run_id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot").in("run_id", approvedRunIds)
+          ? db.from("cup_international_qualification_entries").select("run_id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot,models(status,adult_eligibility_confirmed,eligibility_verified_at)").in("run_id", approvedRunIds)
           : Promise.resolve({ data: [], error: null }),
       ]);
       if (outcomeResult.error) throw outcomeResult.error;
@@ -120,6 +120,7 @@ export default function CupDrawReadinessPage() {
               const isInternational = ["models-nations-cup", "models-intercontinental-cup", "models-world-cup"].includes(edition.cup_type_slug);
               const internationalRows = approvedRun ? internationalEntries.filter(entry => entry.run_id === approvedRun.id && entry.cup_type_slug === edition.cup_type_slug) : [];
               const internationalModels = new Set(internationalRows.map(entry => entry.model_id));
+              const internationalEligibilityIssues = internationalRows.filter(entry => !entry.models || entry.models.status !== "approved" || entry.models.adult_eligibility_confirmed !== true || !entry.models.eligibility_verified_at);
               const internationalCountries = new Set(internationalRows.map(entry => entry.country_name_snapshot));
               const internationalContinents = new Set(internationalRows.map(entry => entry.continent_snapshot));
               const internationalReady = internationalRows.length > 0 && internationalModels.size === internationalRows.length &&
@@ -135,7 +136,7 @@ export default function CupDrawReadinessPage() {
                   : isSeasonRaiser
                     ? Boolean(approvedRun && seasonRaiserReady)
                     : isInternational
-                      ? Boolean(approvedRun && internationalReady)
+                      ? Boolean(approvedRun && internationalReady && internationalEligibilityIssues.length === 0)
                       : false;
               return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && completeSourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && completeSourceReady && (!isGroupStage || groupRegulationsComplete) ? "Checks passed · authorization still required" : "Not ready for draw"}</span></div>
@@ -165,7 +166,8 @@ export default function CupDrawReadinessPage() {
                     <p className="text-[#b8cbe0]">Countries <strong className="block text-lg text-[#eaf2fc]">{internationalCountries.size}</strong></p>
                     <p className="text-[#b8cbe0]">Continents <strong className="block text-lg text-[#eaf2fc]">{internationalContinents.size}</strong></p>
                   </div>
-                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{internationalReady ? "A non-empty international entry snapshot is available. Competition-specific group sizes, draw rules and fixtures still require approved regulations and a separate draw workflow." : "Generate international entries after every eligible model has an active country-registry mapping. An empty or missing snapshot is not draw-ready."}</p>
+                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{!internationalReady ? "Generate international entries after every eligible model has an active country-registry mapping. An empty or missing snapshot is not draw-ready." : internationalEligibilityIssues.length > 0 ? internationalEligibilityIssues.length + " saved entries have unresolved current model-eligibility flags. Review them before draw readiness can pass." : "A non-empty international entry snapshot is available and every saved entrant currently has approved status, confirmed adult eligibility and a verification timestamp. Competition-specific group sizes, draw rules and fixtures still require approved regulations and a separate draw workflow."}</p>
+                  {internationalEligibilityIssues.length > 0 && <Link href="/admin/cups/international-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#ffcf70]">Review international eligibility flags →</Link>}
                   <Link href="/admin/cups/international-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Manage international qualifications →</Link>
                 </div>}
                 {isSeasonRaiser && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
