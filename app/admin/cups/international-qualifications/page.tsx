@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Run = { id: string; season_id: string; status: string; generated_at: string; seasons: { name: string } | null };
-type Entry = { id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string; models: { public_name: string } | null };
+type Entry = { id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string; models: { public_name: string; status: string; adult_eligibility_confirmed: boolean | null; eligibility_verified_at: string | null } | null };
 const cupNames: Record<string,string> = {
   "models-nations-cup": "Model's Nations Cup",
   "models-intercontinental-cup": "Model's Intercontinental Cup",
@@ -33,7 +33,7 @@ export default function InternationalQualificationsPage() {
   const loadEntries=useCallback(async(id:string)=>{
     if(!id){setEntries([]);return;}
     const {data,error:queryError}=await getSupabaseBrowserClient().from("cup_international_qualification_entries")
-      .select("id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot,models(public_name)")
+      .select("id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot,models(public_name,status,adult_eligibility_confirmed,eligibility_verified_at)")
       .eq("run_id",id).order("cup_type_slug").order("continent_snapshot").order("country_name_snapshot");
     if(queryError)throw queryError;setEntries((data??[]) as unknown as Entry[]);
   },[]);
@@ -75,6 +75,13 @@ export default function InternationalQualificationsPage() {
     URL.revokeObjectURL(url);
   }
 
+  const eligibilityReview = entries.filter(entry =>
+    !entry.models ||
+    entry.models.status !== "approved" ||
+    entry.models.adult_eligibility_confirmed !== true ||
+    !entry.models.eligibility_verified_at
+  );
+
   const grouped=entries.reduce<Record<string,Entry[]>>((acc,item)=>{(acc[item.cup_type_slug]??=[]).push(item);return acc;},{});
   const groupCounts = (rows: Entry[], key: "country_name_snapshot" | "continent_snapshot") =>
     Object.entries(rows.reduce<Record<string, number>>((counts, row) => {
@@ -100,6 +107,14 @@ export default function InternationalQualificationsPage() {
       </section>
       {error&&<p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
       {notice&&<p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
+      <section className="mt-6 rounded-2xl border border-red-500/30 bg-[#10233d] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-black">Current model eligibility recheck</h2>
+          <span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">Compares saved international cup entries with each model's current approval and adult-eligibility verification fields. This is a read-only warning; it does not rewrite the historical country or continent snapshot, remove entries, or suspend models.</p>
+        {eligibilityReview.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">All loaded international entries currently point to approved models with adult eligibility confirmed and a verification timestamp.</p> : <div className="mt-4 space-y-3">{eligibilityReview.map(entry => <article key={entry.id} className="rounded-xl border border-red-400/30 bg-[#0b1b30] p-4"><h3 className="font-bold">{entry.models?.public_name ?? "Model record unavailable"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{cupNames[entry.cup_type_slug] ?? entry.cup_type_slug} · {entry.country_name_snapshot} · {entry.continent_snapshot}</p><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-200">{!entry.models && <li>Model record could not be loaded.</li>}{entry.models && entry.models.status !== "approved" && <li>Current model status: {entry.models.status}.</li>}{entry.models && entry.models.adult_eligibility_confirmed !== true && <li>Adult eligibility is not currently confirmed.</li>}{entry.models && !entry.models.eligibility_verified_at && <li>No current eligibility verification timestamp is recorded.</li>}</ul></article>)}</div>}
+      </section>
       {Object.entries(grouped).map(([slug,rows])=><section key={slug} className="mt-6 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">{cupNames[slug]??slug}</h2><span className="text-sm font-bold text-[#00d9ff]">{rows.length} entries</span></div>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
