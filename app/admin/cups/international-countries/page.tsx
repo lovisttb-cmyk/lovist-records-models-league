@@ -90,6 +90,8 @@ export default function InternationalCountriesPage() {
   }
 
   const activeCount = countries.filter(item => item.is_active).length;
+  const activeMissingIso = countries.filter(item => item.is_active && !item.iso_alpha2?.trim()).sort((a, b) => a.country_name.localeCompare(b.country_name));
+  const inactiveUsedCountries = eligibleModels.filter(model => { const name = normalizeCountry(model.country); return !!name && countries.some(item => !item.is_active && normalizeCountry(item.country_name) === name); });
   const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
   const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
   const unmappedModels = eligibleModels.filter(model => !normalizeCountry(model.country) || !activeCountryNames.has(normalizeCountry(model.country)));
@@ -107,6 +109,7 @@ export default function InternationalCountriesPage() {
             <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Total country records</p><p className="mt-1 text-2xl font-black">{countries.length}</p></div>
             <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Active mappings</p><p className="mt-1 text-2xl font-black">{activeCount}</p></div>
             <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Geographic groups</p><p className="mt-1 text-2xl font-black">6</p></div>
+            <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Active records missing ISO code</p><p className="mt-1 text-2xl font-black">{activeMissingIso.length}</p></div>
           </section>
           {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
           {notice && <p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
@@ -115,6 +118,12 @@ export default function InternationalCountriesPage() {
             <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">Compares approved models whose adult eligibility has been independently verified against active country mappings. Blank, inactive or unmatched country labels block international qualification generation.</p>
             <p className="mt-3 text-xs text-[#8ca9c8]">{eligibleModels.length} eligible models checked · {eligibleModels.length - unmappedModels.length} matched to an active country record.</p>
             {unmappedModels.length > 0 ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="text-[#ffcf70]"><tr><th className="py-2 pr-4">Model</th><th className="py-2">Profile country</th></tr></thead><tbody>{unmappedModels.map(model => <tr key={model.id} className="border-t border-[#365575]"><td className="py-3 pr-4 font-bold">{model.public_name}</td><td className="py-3">{model.country?.trim() || "Missing country"}</td></tr>)}</tbody></table></div> : <p className="mt-4 rounded-xl border border-[#8ee7b0]/30 p-4 text-sm text-[#8ee7b0]">All currently eligible models match an active country mapping.</p>}
+          </section>
+          <section className="mt-7 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">ISO registry quality audit</h2><strong className={activeMissingIso.length ? "text-[#ffcf70]" : "text-[#8ee7b0]"}>{activeMissingIso.length} active records need ISO review</strong></div>
+            <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">Every active country mapping should carry its official ISO 3166-1 alpha-2 code. This audit reports missing codes without guessing or assigning codes automatically. Country names remain the authoritative matching key for existing model profiles.</p>
+            {activeMissingIso.length ? <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="text-[#ffcf70]"><tr><th className="py-2 pr-4">Country</th><th className="py-2">Current ISO code</th></tr></thead><tbody>{activeMissingIso.map(item=><tr key={item.id} className="border-t border-[#365575]"><td className="py-3 pr-4 font-bold">{item.country_name}</td><td className="py-3">Not assigned</td></tr>)}</tbody></table></div> : <p className="mt-4 rounded-xl border border-[#8ee7b0]/30 p-4 text-sm text-[#8ee7b0]">All active country mappings have an ISO alpha-2 code.</p>}
+            {inactiveUsedCountries.length > 0 && <p className="mt-4 rounded-xl border border-[#805f35] p-4 text-sm text-[#ffcf70]">{inactiveUsedCountries.length} eligible model profile(s) still use a country mapping marked inactive. Reactivate or correct those records before generating international qualifications.</p>}
           </section>
           <form onSubmit={save} className="mt-7 grid gap-4 rounded-2xl border border-[#24415f] bg-[#10233d] p-6 sm:grid-cols-2">
             <h2 className="text-xl font-black sm:col-span-2">{editing ? "Edit country mapping" : "Add a country mapping"}</h2>
