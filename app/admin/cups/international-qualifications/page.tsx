@@ -52,6 +52,12 @@ export default function InternationalQualificationsPage() {
   }
 
   const grouped=entries.reduce<Record<string,Entry[]>>((acc,item)=>{(acc[item.cup_type_slug]??=[]).push(item);return acc;},{});
+  const groupCounts = (rows: Entry[], key: "country_name_snapshot" | "continent_snapshot") =>
+    Object.entries(rows.reduce<Record<string, number>>((counts, row) => {
+      counts[row[key]] = (counts[row[key]] ?? 0) + 1;
+      return counts;
+    }, {})).sort(([a], [b]) => a.localeCompare(b));
+
   return <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8"><div className="mx-auto max-w-6xl">
     <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
     <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
@@ -72,6 +78,19 @@ export default function InternationalQualificationsPage() {
       {notice&&<p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
       {Object.entries(grouped).map(([slug,rows])=><section key={slug} className="mt-6 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black">{cupNames[slug]??slug}</h2><span className="text-sm font-bold text-[#00d9ff]">{rows.length} entries</span></div>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-[#365575] bg-[#0b1b30] p-4">
+            <h3 className="text-sm font-black text-[#00d9ff]">Country representation</h3>
+            <p className="mt-1 text-xs text-[#8ca9c8]">Snapshot entry counts by country; this is a membership summary, not a group draw.</p>
+            <div className="mt-3 space-y-2">{groupCounts(rows, "country_name_snapshot").map(([country, count])=><div key={country} className="flex items-center justify-between gap-3 border-t border-[#24415f] pt-2 text-sm"><span className="text-[#b8cbe0]">{country}</span><strong className="text-[#eaf2fc]">{count}</strong></div>)}</div>
+          </div>
+          <div className="rounded-xl border border-[#365575] bg-[#0b1b30] p-4">
+            <h3 className="text-sm font-black text-[#00d9ff]">Continent representation</h3>
+            <p className="mt-1 text-xs text-[#8ca9c8]">Snapshot entry counts by geographic continent.</p>
+            <div className="mt-3 space-y-2">{groupCounts(rows, "continent_snapshot").map(([continent, count])=><div key={continent} className="flex items-center justify-between gap-3 border-t border-[#24415f] pt-2 text-sm"><span className="text-[#b8cbe0]">{continent}</span><strong className="text-[#eaf2fc]">{count}</strong></div>)}</div>
+          </div>
+        </div>
+        <p className="mt-3 text-xs leading-5 text-[#8ca9c8]">Counts describe the approved qualification snapshot only. They do not imply a group count, group capacity, seeding pot, draw restriction or advancement rule; those must come from the approved competition regulations.</p>
         <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="text-[#55bfff]"><tr><th className="py-3 pr-4">Model</th><th className="py-3 pr-4">Country group</th><th className="py-3">Geographic continent</th></tr></thead><tbody>{rows.map(row=><tr key={row.id} className="border-t border-[#24415f] text-[#a9bfd8]"><td className="py-3 pr-4 font-bold text-[#eaf2fc]">{row.models?.public_name??"Approved model"}</td><td className="py-3 pr-4">{row.country_name_snapshot}</td><td className="py-3">{row.continent_snapshot}</td></tr>)}</tbody></table></div>
       </section>)}
       {!entries.length&&<p className="mt-6 rounded-xl border border-dashed border-[#365575] p-6 text-sm text-[#a9bfd8]">No international qualification entries are saved for this snapshot yet.</p>}
