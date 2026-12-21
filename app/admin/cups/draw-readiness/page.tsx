@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type Edition = { id: string; season_id: string; cup_type_slug: string; status: string; seasons: { name: string } | null; cup_types: { name: string; format: string } | null };
+type Rule = { competition_id: string; status: string; approved_at: string | null };
+type Run = { id: string; season_id: string; status: string; approved_at: string | null; generated_at: string };
+type PendingPathway = { cup: string; detail: string };
+
+const pending: PendingPathway[] = [
+  { cup: "Model's Challenge Cup", detail: "Approved non-league and external model registrations." },
+  { cup: "Model's Champions Cup", detail: "Winners of all cup competitions, in addition to league top-three qualifiers." },
+  { cup: "Model's Duel Cup", detail: "Runners-up of all cup competitions, in addition to 4th–6th league positions." },
+  { cup: "Model's Super Cup", detail: "Winners of the Champions, Duel, Challenge and League Cups." },
+  { cup: "Model's Nations Cup", detail: "Approved country representation and country qualification records." },
+  { cup: "Model's Intercontinental Cup", detail: "Approved continent mapping and qualification records." },
+  { cup: "Model's World Cup", detail: "Approved eligible worldwide entries." },
+  { cup: "Model's International Proshield", detail: "Winners of the Nations, Intercontinental and World Cups." },
+  { cup: "Model's Season Raiser Shield", detail: "Winners of the Challenge Cup, League Cup and six divisional leagues." },
+];
+
+export default function CupDrawReadinessPage() {
+  const [loading, setLoading] = useState(true);
+  const [authorized, setAuthorized] = useState(false);
+  const [editions, setEditions] = useState<Edition[]>([]);
+  const [rules, setRules] = useState<Rule[]>([]);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [error, setError] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const db = getSupabaseBrowserClient();
+      const { data: auth, error: authError } = await db.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) { setAuthorized(false); return; }
+      const { data: profile, error: profileError } = await db.from("profiles").select("account_role").eq("id", auth.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      const allowed = profile?.account_role === "commissioner";
+      setAuthorized(allowed);
+      if (!allowed) return;
+      const [editionResult, ruleResult, runResult] = await Promise.all([
+        db.from("cup_competitions").select("id,season_id,cup_type_slug,status,seasons(name),cup_types(name,format)").order("created_at", { ascending: false }),
+        db.from("cup_competition_rules").select("competition_id,status,approved_at").eq("status", "approved"),
+        db.from("cup_qualification_runs").select("id,season_id,status,approved_at,generated_at").eq("status", "approved").order("generated_at", { ascending: false }),
+      ]);
+      if (editionResult.error) throw editionResult.error;
+      if (ruleResult.error) throw ruleResult.error;
+      if (runResult.error) throw runResult.error;
+      setEditions((editionResult.data ?? []) as unknown as Edition[]);
+      setRules((ruleResult.data ?? []) as Rule[]);
+      setRuns((runResult.data ?? []) as Run[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load cup draw readiness.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const supportedLeaguePathways = new Set(["models-league-cup", "models-champions-cup", "models-duel-cup"]);
+
+  return (
+    <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
+      <div className="mx-auto max-w-6xl">
+        <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
+        <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
+        <h1 className="mt-3 text-4xl font-black">Cup draw readiness</h1>
+        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Review the approved regulations and qualification sources before any cup draw is created. This workspace is a readiness check only: it does not assign entrants, create groups, generate pairings or publish fixtures.</p>
+        {loading && <p className="mt-8">Checking Commissioner access…</p>}
+        {!loading && !authorized && <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6"><h2 className="font-bold text-[#ffb52e]">Commissioner access required.</h2><Link href="/register/" className="mt-3 inline-block text-sm text-[#00d9ff]">Sign in →</Link></section>}
+        {authorized && <>
+          {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
+          <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
+            <h2 className="text-xl font-black">Season cup editions</h2>
+            {editions.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No cup editions have been created yet.</p> : <div className="mt-4 space-y-3">{editions.map(edition => {
+              const approvedRule = rules.find(rule => rule.competition_id === edition.id);
+              const approvedRun = runs.find(run => run.season_id === edition.season_id);
+              const leagueSourceSupported = supportedLeaguePathways.has(edition.cup_type_slug);
+              const sourceReady = leagueSourceSupported ? Boolean(approvedRun) : false;
+              return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && sourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && sourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
+                <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                  <p className="text-[#b8cbe0]">Approved regulations: <strong className={approvedRule ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{approvedRule ? "Yes" : "No"}</strong></p>
+                  <p className="text-[#b8cbe0]">Approved qualification snapshot: <strong className={approvedRun ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{approvedRun ? "Available" : "Not available"}</strong></p>
+                </div>
+                {!leagueSourceSupported && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
+                {leagueSourceSupported && !approvedRun && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">Generate, review and approve the season qualification snapshot before proceeding.</p>}
+                {!approvedRule && <p className="mt-2 text-xs leading-5 text-[#ffcf70]">Complete and approve this edition's regulations before draw setup.</p>}
+              </article>;
+            })}</div>}
+          </section>
+          <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
+            <h2 className="font-black text-[#ffcf70]">Qualification sources still required</h2>
+            <p className="mt-2 text-sm leading-6 text-[#a9bfd8]">These routes are deliberately blocked from automatic draw entry until LRML has approved source records for them.</p>
+            <ul className="mt-4 space-y-3">{pending.map(item => <li key={item.cup} className="border-t border-[#365575] pt-3"><strong className="text-sm">{item.cup}</strong><p className="mt-1 text-sm text-[#a9bfd8]">{item.detail}</p></li>)}</ul>
+          </section>
+          <div className="mt-6 flex flex-wrap gap-3"><Link href="/admin/cups/qualifications/" className="rounded-full border border-[#00d9ff]/50 px-5 py-3 text-sm font-bold text-[#00d9ff]">Qualification engine</Link><Link href="/admin/cups/regulations/" className="rounded-full border border-[#ffb52e]/50 px-5 py-3 text-sm font-bold text-[#ffcf70]">Cup regulations</Link></div>
+        </>}
+      </div>
+    </main>
+  );
+}
