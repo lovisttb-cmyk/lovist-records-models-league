@@ -59,7 +59,7 @@ export default function CupDrawReadinessPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  const supportedLeaguePathways = new Set(["models-league-cup", "models-champions-cup", "models-duel-cup"]);
+  const leagueSnapshotPathways = new Set(["models-league-cup", "models-champions-cup", "models-duel-cup"]);
 
   return (
     <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
@@ -77,16 +77,17 @@ export default function CupDrawReadinessPage() {
             {editions.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No cup editions have been created yet.</p> : <div className="mt-4 space-y-3">{editions.map(edition => {
               const approvedRule = rules.find(rule => rule.competition_id === edition.id);
               const approvedRun = runs.find(run => run.season_id === edition.season_id);
-              const leagueSourceSupported = supportedLeaguePathways.has(edition.cup_type_slug);
-              const sourceReady = leagueSourceSupported ? Boolean(approvedRun) : false;
+              const hasLeagueSnapshotPathway = leagueSnapshotPathways.has(edition.cup_type_slug);
+              const completeSourceReady = edition.cup_type_slug === "models-league-cup" && Boolean(approvedRun);
               return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
-                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && sourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && sourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
+                <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && completeSourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && completeSourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
                 <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
                   <p className="text-[#b8cbe0]">Approved regulations: <strong className={approvedRule ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{approvedRule ? "Yes" : "No"}</strong></p>
                   <p className="text-[#b8cbe0]">Approved qualification snapshot: <strong className={approvedRun ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{approvedRun ? "Available" : "Not available"}</strong></p>
                 </div>
-                {!leagueSourceSupported && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
-                {leagueSourceSupported && !approvedRun && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">Generate, review and approve the season qualification snapshot before proceeding.</p>}
+                {hasLeagueSnapshotPathway && edition.cup_type_slug !== "models-league-cup" && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">The approved snapshot supplies only the league-position entrants for this competition. Cup-winner or runner-up entries are still required.</p>}
+                {!hasLeagueSnapshotPathway && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
+                {edition.cup_type_slug === "models-league-cup" && !approvedRun && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">Generate, review and approve the season qualification snapshot before proceeding.</p>}
                 {!approvedRule && <p className="mt-2 text-xs leading-5 text-[#ffcf70]">Complete and approve this edition's regulations before draw setup.</p>}
               </article>;
             })}</div>}
