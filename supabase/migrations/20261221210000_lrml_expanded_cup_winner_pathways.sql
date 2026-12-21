@@ -151,7 +151,17 @@ begin
     ));
   end loop;
 
-  return jsonb_build_object('run_id', p_run_id, 'season_id', v_run.season_id, 'pathways', v_reports);
+  return jsonb_build_object(
+    'run_id', p_run_id, 'season_id', v_run.season_id, 'pathways', v_reports,
+    'champions_cup_source_outcomes', (v_reports->'models-champions-cup'->>'source_outcomes')::integer,
+    'champions_cup_distinct_winners', (v_reports->'models-champions-cup'->>'distinct_models')::integer,
+    'champions_cup_duplicate_winner_routes', (v_reports->'models-champions-cup'->>'duplicate_routes')::integer,
+    'champions_cup_missing_sources', v_reports->'models-champions-cup'->'missing_sources',
+    'duel_cup_source_outcomes', (v_reports->'models-duel-cup'->>'source_outcomes')::integer,
+    'duel_cup_distinct_runners_up', (v_reports->'models-duel-cup'->>'distinct_models')::integer,
+    'duel_cup_duplicate_runner_up_routes', (v_reports->'models-duel-cup'->>'duplicate_routes')::integer,
+    'duel_cup_missing_sources', v_reports->'models-duel-cup'->'missing_sources'
+  );
 end;
 $function$;
 
