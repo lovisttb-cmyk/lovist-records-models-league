@@ -75,6 +75,45 @@ export default function InternationalQualificationsPage() {
     URL.revokeObjectURL(url);
   }
 
+
+  function exportEligibilityReview(){
+    if(!eligibilityReview.length)return;
+    const quote=(value:string)=>"\"" + value.replace(/"/g,'""') + "\"";
+    const rows=[
+      ["Qualification entry ID","Model ID","Model","Competition","Country snapshot","Continent snapshot","Current status","Adult eligibility confirmed","Eligibility verified at","Review reasons"],
+      ...eligibilityReview.map(entry=>{
+        const reasons=[
+          !entry.models ? "Model record unavailable" : "",
+          entry.models && entry.models.status !== "approved" ? `Current status: ${entry.models.status}` : "",
+          entry.models && entry.models.adult_eligibility_confirmed !== true ? "Adult eligibility not confirmed" : "",
+          entry.models && !entry.models.eligibility_verified_at ? "Verification timestamp missing" : "",
+        ].filter(Boolean);
+        return [
+          entry.id,
+          entry.model_id,
+          entry.models?.public_name??"Model record unavailable",
+          cupNames[entry.cup_type_slug]??entry.cup_type_slug,
+          entry.country_name_snapshot,
+          entry.continent_snapshot,
+          entry.models?.status??"Unavailable",
+          entry.models?.adult_eligibility_confirmed===true?"Yes":entry.models?"No":"Unavailable",
+          entry.models?.eligibility_verified_at??"",
+          reasons.join("; "),
+        ];
+      }),
+    ];
+    const csv="\uFEFF"+rows.map(row=>row.map(quote).join(",")).join("\r\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");
+    anchor.href=url;
+    anchor.download="lrml-international-eligibility-review.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const eligibilityReview = entries.filter(entry =>
     !entry.models ||
     entry.models.status !== "approved" ||
@@ -112,6 +151,7 @@ export default function InternationalQualificationsPage() {
           <h2 className="text-xl font-black">Current model eligibility recheck</h2>
           <span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span>
         </div>
+        <button type="button" disabled={!eligibilityReview.length} onClick={exportEligibilityReview} className="mt-4 rounded-full border border-red-400/50 px-5 py-2 text-sm font-bold text-red-200 disabled:opacity-40">Export entries needing review as CSV</button>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">Compares saved international cup entries with each model's current approval and adult-eligibility verification fields. This is a read-only warning; it does not rewrite the historical country or continent snapshot, remove entries, or suspend models.</p>
         {eligibilityReview.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">All loaded international entries currently point to approved models with adult eligibility confirmed and a verification timestamp.</p> : <div className="mt-4 space-y-3">{eligibilityReview.map(entry => <article key={entry.id} className="rounded-xl border border-red-400/30 bg-[#0b1b30] p-4"><h3 className="font-bold">{entry.models?.public_name ?? "Model record unavailable"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{cupNames[entry.cup_type_slug] ?? entry.cup_type_slug} · {entry.country_name_snapshot} · {entry.continent_snapshot}</p><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-200">{!entry.models && <li>Model record could not be loaded.</li>}{entry.models && entry.models.status !== "approved" && <li>Current model status: {entry.models.status}.</li>}{entry.models && entry.models.adult_eligibility_confirmed !== true && <li>Adult eligibility is not currently confirmed.</li>}{entry.models && !entry.models.eligibility_verified_at && <li>No current eligibility verification timestamp is recorded.</li>}</ul></article>)}</div>}
       </section>
