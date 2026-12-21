@@ -61,7 +61,21 @@ export default function InternationalCountriesPage() {
   }
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    event.preventDefault(); setError(""); setNotice("");
+    const normalizedIso = iso.trim().toUpperCase();
+    if (normalizedIso && !/^[A-Z]{2}$/.test(normalizedIso)) {
+      setError("ISO alpha-2 code must contain exactly two letters (for example, NG).");
+      return;
+    }
+    const duplicateIso = normalizedIso && countries.some(item =>
+      item.iso_alpha2?.trim().toUpperCase() === normalizedIso &&
+      item.country_name.trim().toLocaleLowerCase() !== countryName.trim().replace(/\\s+/g, " ").toLocaleLowerCase()
+    );
+    if (duplicateIso) {
+      setError(`ISO code ${normalizedIso} is already assigned to another country record. Review the existing mapping before saving.`);
+      return;
+    }
+    setBusy(true);
     try {
       const { error: rpcError } = await getSupabaseBrowserClient().rpc("lrml_commissioner_upsert_country_continent", {
         p_country_name: countryName, p_continent: continent,
@@ -105,7 +119,7 @@ export default function InternationalCountriesPage() {
           <form onSubmit={save} className="mt-7 grid gap-4 rounded-2xl border border-[#24415f] bg-[#10233d] p-6 sm:grid-cols-2">
             <h2 className="text-xl font-black sm:col-span-2">{editing ? "Edit country mapping" : "Add a country mapping"}</h2>
             <label className="text-xs font-bold">COUNTRY NAME<input required maxLength={100} value={countryName} onChange={event => setCountryName(event.target.value)} className={field} placeholder="e.g. Nigeria" /></label>
-            <label className="text-xs font-bold">ISO 3166-1 ALPHA-2 (OPTIONAL)<input maxLength={2} minLength={2} value={iso} onChange={event => setIso(event.target.value.toUpperCase())} className={field} placeholder="e.g. NG" /></label>
+            <label className="text-xs font-bold">ISO 3166-1 ALPHA-2 (OPTIONAL)<input maxLength={2} minLength={2} pattern="[A-Za-z]{2}" value={iso} onChange={event => setIso(event.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 2))} className={field} placeholder="e.g. NG" /><span className="mt-1 block text-[11px] font-normal text-[#8ca9c8]">Two letters only; each code should identify one country record.</span></label>
             <label className="text-xs font-bold">GEOGRAPHIC CONTINENT<select value={continent} onChange={event => setContinent(event.target.value)} className={field}>{continents.map(value => <option key={value}>{value}</option>)}</select></label>
             <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Active for international qualification</label>
             <div className="flex flex-wrap gap-3 sm:col-span-2"><button disabled={busy || !countryName.trim()} className="rounded-xl bg-[#00d9ff] px-6 py-3 text-sm font-black text-[#081426] disabled:opacity-50">{busy ? "Saving…" : editing ? "Update mapping" : "Add mapping"}</button>{editing && <button type="button" onClick={reset} className="rounded-xl border border-[#55718e] px-5 py-3 text-sm font-bold">Cancel edit</button>}</div>
