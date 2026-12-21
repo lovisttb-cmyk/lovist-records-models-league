@@ -67,6 +67,20 @@ export default function CupOutcomeQualificationsPage() {
   const duel = entries.filter(entry => entry.target_cup_type_slug === "models-duel-cup");
   const seasonRaiser = entries.filter(entry => entry.target_cup_type_slug === "models-season-raiser-shield");
 
+  const cupLabels: Record<string, string> = {
+    "models-champions-cup": "Champions Cup",
+    "models-duel-cup": "Duel Cup",
+    "models-super-cup": "Super Cup",
+    "models-international-proshield": "International Proshield",
+    "models-season-raiser-shield": "Season Raiser Shield",
+  };
+  const repeatedModels = Object.values(entries.reduce<Record<string, Entry[]>>((groups, entry) => {
+    (groups[entry.model_id] ??= []).push(entry);
+    return groups;
+  }, {})).filter(routes => routes.length > 1).sort((a, b) =>
+    (a[0].models?.public_name ?? "").localeCompare(b[0].models?.public_name ?? "")
+  );
+
   return <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8"><div className="mx-auto max-w-6xl">
     <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
     <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
@@ -82,6 +96,15 @@ export default function CupOutcomeQualificationsPage() {
       </section>
       {report && <section className="mt-6 grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-[#365575] bg-[#10233d] p-5"><h2 className="font-black">Champions Cup</h2><p className="mt-3 text-sm text-[#b8cbe0]">Source winner declarations: <strong>{report.champions_cup_source_outcomes}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Distinct winning models: <strong>{report.champions_cup_distinct_winners}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Duplicate routes: <strong>{report.champions_cup_duplicate_winner_routes}</strong></p><p className="mt-3 text-xs text-[#ffcf70]">Missing source outcomes: {report.champions_cup_missing_sources.join(", ") || "None"}</p></article><article className="rounded-2xl border border-[#365575] bg-[#10233d] p-5"><h2 className="font-black">Duel Cup</h2><p className="mt-3 text-sm text-[#b8cbe0]">Source runner-up declarations: <strong>{report.duel_cup_source_outcomes}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Distinct runner-up models: <strong>{report.duel_cup_distinct_runners_up}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Duplicate routes: <strong>{report.duel_cup_duplicate_runner_up_routes}</strong></p><p className="mt-3 text-xs text-[#ffcf70]">Missing source outcomes: {report.duel_cup_missing_sources.join(", ") || "None"}</p></article></section>}
       <section className="mt-8 grid gap-6 lg:grid-cols-2">{[{title:"Champions Cup · cup winners",rows:champions},{title:"Duel Cup · cup runners-up",rows:duel},{title:"Season Raiser Shield · cup and division winners",rows:seasonRaiser}].map(group => <article key={group.title} className="rounded-2xl border border-[#24415f] bg-[#10233d] p-6"><h2 className="text-xl font-black">{group.title}</h2>{group.rows.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No qualification entries recorded for this snapshot.</p> : group.rows.map(row => <div key={row.id} className="mt-3 rounded-xl border border-[#365575] p-4"><p className="font-bold">{row.models?.public_name ?? "Approved model"}</p><p className="mt-1 text-xs text-[#8ca9c8]">Source: {row.divisions?.name ?? row.cup_competitions?.cup_types?.name ?? row.cup_competitions?.cup_type_slug ?? "Cup edition"}</p></div>)}</article>)}</section>
+
+      <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-black">Repeated model pathways audit</h2>
+          <span className="rounded-full border border-[#ffb52e]/40 px-3 py-1 text-xs font-bold text-[#ffcf70]">{repeatedModels.length} models with multiple routes</span>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">This read-only audit identifies models appearing through more than one official cup-outcome route in this approved snapshot. A repeated route is not automatically an error: the Commissioner should review the competition regulations before deciding whether any entry needs action. No qualification records are changed here.</p>
+        {repeatedModels.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">No repeated model pathways found in the currently loaded cup-outcome entries.</p> : <div className="mt-4 space-y-3">{repeatedModels.map(routes => <article key={routes[0].model_id} className="rounded-xl border border-[#365575] bg-[#0b1b30] p-4"><h3 className="font-bold">{routes[0].models?.public_name ?? "Approved model"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{routes.length} qualification routes</p><ul className="mt-3 space-y-2 text-sm text-[#b8cbe0]">{routes.map(route => <li key={route.id} className="border-t border-[#24415f] pt-2"><strong className="text-[#eaf2fc]">{cupLabels[route.target_cup_type_slug] ?? route.target_cup_type_slug}</strong> · {route.qualification_route === "cup_runner_up" ? "Runner-up" : "Winner"} · {route.divisions?.name ?? route.cup_competitions?.cup_types?.name ?? route.cup_competitions?.cup_type_slug ?? "Cup edition"}</li>)}</ul></article>)}</div>}
+      </section>
       {report?.season_raiser_divisions && <section className="mt-6 rounded-2xl border border-[#365575] bg-[#10233d] p-6"><h2 className="text-xl font-black">Season Raiser Shield · division standings audit</h2><p className="mt-3 text-sm text-[#b8cbe0]">Qualified divisions: <strong>{report.season_raiser_divisions.divisions_ready}/6</strong></p>{report.season_raiser_divisions.divisions_unresolved.length > 0 && <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-[#ffcf70]">{report.season_raiser_divisions.divisions_unresolved.map(item => <li key={item}>{item}</li>)}</ul>}</section>}
     </>}
   </div></main>;
