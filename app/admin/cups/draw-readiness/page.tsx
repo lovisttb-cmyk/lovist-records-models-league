@@ -9,7 +9,7 @@ type Rule = { competition_id: string; status: string; approved_at: string | null
 type Run = { id: string; season_id: string; status: string; approved_at: string | null; generated_at: string };
 type ExternalEntry = { competition_id: string; status: "pending" | "approved" | "rejected" };
 type QualificationEntry = { run_id: string; cup_type_slug: string; qualification_source: string };
-type OutcomeEntry = { run_id: string; target_cup_type_slug: string; model_id: string; source_competition_id: string };
+type OutcomeEntry = { run_id: string; target_cup_type_slug: string; model_id: string; source_competition_id: string | null; source_division_id: number | null };
 type PendingPathway = { cup: string; detail: string };
 
 const pending: PendingPathway[] = [
@@ -18,7 +18,6 @@ const pending: PendingPathway[] = [
   { cup: "Model's Nations Cup", detail: "Approved country representation and country qualification records." },
   { cup: "Model's Intercontinental Cup", detail: "Approved continent mapping and qualification records." },
   { cup: "Model's World Cup", detail: "Approved eligible worldwide entries." },
-  { cup: "Model's Season Raiser Shield", detail: "Challenge and League Cup winners are sourced from official outcomes; six divisional league champions still require a formally configured standings pathway." },
 ];
 
 export default function CupDrawReadinessPage() {
@@ -61,7 +60,7 @@ export default function CupDrawReadinessPage() {
         : { data: [], error: null };
       if (qualificationResult.error) throw qualificationResult.error;
       const outcomeResult = approvedRunIds.length
-        ? await db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id").in("run_id", approvedRunIds)
+        ? await db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id,source_division_id").in("run_id", approvedRunIds)
         : { data: [], error: null };
       if (outcomeResult.error) throw outcomeResult.error;
       setEditions((editionResult.data ?? []) as unknown as Edition[]);
@@ -110,11 +109,17 @@ export default function CupDrawReadinessPage() {
               const outcomePathwayRows = approvedRun ? outcomeEntries.filter(entry => entry.run_id === approvedRun.id && entry.target_cup_type_slug === edition.cup_type_slug) : [];
               const outcomePathwayModels = new Set(outcomePathwayRows.map(entry => entry.model_id));
               const outcomePathwayReady = outcomePathwayRows.length === 9 && outcomePathwayModels.size === 9;
+              const isSeasonRaiser = edition.cup_type_slug === "models-season-raiser-shield";
+              const seasonRaiserCupWinners = outcomePathwayRows.filter(entry => entry.source_competition_id !== null);
+              const seasonRaiserDivisionWinners = outcomePathwayRows.filter(entry => entry.source_division_id !== null);
+              const seasonRaiserReady = seasonRaiserCupWinners.length === 2 && seasonRaiserDivisionWinners.length === 6;
               const completeSourceReady = edition.cup_type_slug === "models-league-cup"
                 ? Boolean(approvedRun && snapshotRows.length === 60)
                 : isChallengeCup
                   ? Boolean(approvedRun && challengeLeagueSnapshot === 60 && challengeExternalSnapshot === approvedExternal)
-                  : false;
+                  : isSeasonRaiser
+                    ? Boolean(approvedRun && seasonRaiserReady)
+                    : false;
               return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && completeSourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && completeSourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
                 <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
@@ -136,6 +141,11 @@ export default function CupDrawReadinessPage() {
                   <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
                 </div>}
+                {isSeasonRaiser && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                  <p className="text-[#b8cbe0]">Official qualification entries: <strong className={seasonRaiserReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{seasonRaiserCupWinners.length}/2 cup winners · {seasonRaiserDivisionWinners.length}/6 division champions</strong></p>
+                  <p className="mt-2 text-xs leading-5 text-[#ffcf70]">{seasonRaiserReady ? "All eight required qualification routes are present. Duplicate models across routes are still visible and must be reviewed." : "Refresh qualification pathways after both cup outcomes are declared and every division has ten models with 18 completed matches and a unique highest-points leader. Tied divisions remain unresolved."}</p>
+                  <Link href="/admin/cups/outcome-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Manage Season Raiser qualification →</Link>
+                </div>}
                 {(edition.cup_type_slug === "models-champions-cup" || edition.cup_type_slug === "models-duel-cup") && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
                   <p className="text-[#b8cbe0]">Official cup-outcome pathways: <strong className={outcomePathwayReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{outcomePathwayRows.length} / 9 source outcomes</strong> · {outcomePathwayModels.size} distinct models</p>
                   <p className="mt-2 text-xs leading-5 text-[#ffcf70]">{outcomePathwayReady ? "All nine other cup outcomes are represented with distinct models." : "Generate or refresh winner / runner-up pathways after official outcomes are declared. Nine completed source cups and nine distinct models are required."}</p>
@@ -145,7 +155,7 @@ export default function CupDrawReadinessPage() {
                   <p className="text-[#b8cbe0]">League-position qualifiers in approved snapshot: <strong className={leaguePositionPathwayReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{leaguePositionSnapshot} / {expectedLeaguePositionCount}</strong></p>
                   <p className="mt-2 text-xs leading-5 text-[#ffcf70]">The approved snapshot covers only the league-position pathway. {edition.cup_type_slug === "models-champions-cup" ? "Cup winners" : "Cup runners-up"} remain a separate required source and must be verified before the competition can be draw-ready.</p>
                 </div>}
-                {!hasLeagueSnapshotPathway && !isChallengeCup && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
+                {!hasLeagueSnapshotPathway && !isChallengeCup && !isSeasonRaiser && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">This competition needs its dedicated approved entry pathway; the current league-table snapshot is not treated as a complete entrant list.</p>}
                 {edition.cup_type_slug === "models-league-cup" && !approvedRun && <p className="mt-3 text-xs leading-5 text-[#ffcf70]">Generate, review and approve the season qualification snapshot before proceeding.</p>}
                 {!approvedRule && <p className="mt-2 text-xs leading-5 text-[#ffcf70]">Complete and approve this edition's regulations before draw setup.</p>}
               </article>;
