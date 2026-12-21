@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Country = { id: string; country_name: string; iso_alpha2: string | null; continent: string; is_active: boolean };\ntype EligibleModel = { id: string; public_name: string; country: string | null };
+type Country = { id: string; country_name: string; iso_alpha2: string | null; continent: string; is_active: boolean };
+type EligibleModel = { id: string; public_name: string; country: string | null };
 const continents = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
 const field = "mt-2 w-full rounded-xl border border-[#315579] bg-[#081426] px-4 py-3 text-sm text-[#eaf2fc]";
 
