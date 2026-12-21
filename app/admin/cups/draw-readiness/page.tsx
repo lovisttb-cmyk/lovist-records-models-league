@@ -99,7 +99,16 @@ export default function CupDrawReadinessPage() {
           <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
             <h2 className="text-xl font-black">Season cup editions</h2>
             {editions.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No cup editions have been created yet.</p> : <div className="mt-4 space-y-3">{editions.map(edition => {
-              const approvedRule = rules.find(rule => rule.competition_id === edition.id);\n              const isGroupStage = edition.cup_types?.format === "group_stage";\n              const groupRegulationSections = approvedRule ? [\n                { label: "Group format and stages", value: approvedRule.format_details },\n                { label: "Draw and seeding method", value: approvedRule.draw_method },\n                { label: "Progression rules", value: approvedRule.progression_rules },\n                { label: "Tie-break order", value: approvedRule.tie_break_rules },\n                { label: "Full regulations", value: approvedRule.regulations },\n              ] : [];\n              const groupRegulationsComplete = isGroupStage && groupRegulationSections.every(section => section.value?.trim());
+              const approvedRule = rules.find(rule => rule.competition_id === edition.id);
+              const isGroupStage = edition.cup_types?.format === "group_stage";
+              const groupRegulationSections = approvedRule ? [
+                { label: "Group format and stages", value: approvedRule.format_details },
+                { label: "Draw and seeding method", value: approvedRule.draw_method },
+                { label: "Progression rules", value: approvedRule.progression_rules },
+                { label: "Tie-break order", value: approvedRule.tie_break_rules },
+                { label: "Full regulations", value: approvedRule.regulations },
+              ] : [];
+              const groupRegulationsComplete = isGroupStage && groupRegulationSections.every(section => section.value?.trim());
               const approvedRun = runs.find(run => run.season_id === edition.season_id);
               const hasLeagueSnapshotPathway = leagueSnapshotPathways.has(edition.cup_type_slug);
               const isChallengeCup = edition.cup_type_slug === "models-challenge-cup";
@@ -170,7 +179,13 @@ export default function CupDrawReadinessPage() {
                   <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
                 </div>}
-                {isGroupStage && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">\n                  <h4 className="font-black text-[#00d9ff]">Approved group-stage regulation checks</h4>\n                  <div className="mt-3 grid gap-2 sm:grid-cols-2">{groupRegulationSections.map(section => <p key={section.label} className="text-[#b8cbe0]"><strong className={section.value?.trim() ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{section.value?.trim() ? "Recorded" : "Missing"}</strong> · {section.label}</p>)}</div>\n                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{groupRegulationsComplete ? "All required group-stage regulation sections are present in the approved record. The Commissioner must still verify the actual group counts, draw constraints, progression and tie-break wording before authorising any draw." : "A complete approved regulation record is required. No group sizes, seeding, advancement quotas, fixture formats or tie-break rules are inferred by this check."}</p>\n                  <Link href="/admin/cups/regulations/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review cup regulations →</Link>\n                </div>}\n                {isInternational && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                {isGroupStage && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                  <h4 className="font-black text-[#00d9ff]">Approved group-stage regulation checks</h4>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-2">{groupRegulationSections.map(section => <p key={section.label} className="text-[#b8cbe0]"><strong className={section.value?.trim() ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{section.value?.trim() ? "Recorded" : "Missing"}</strong> · {section.label}</p>)}</div>
+                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{groupRegulationsComplete ? "All required group-stage regulation sections are present in the approved record. The Commissioner must still verify the actual group counts, draw constraints, progression and tie-break wording before authorising any draw." : "A complete approved regulation record is required. No group sizes, seeding, advancement quotas, fixture formats or tie-break rules are inferred by this check."}</p>
+                  <Link href="/admin/cups/regulations/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review cup regulations →</Link>
+                </div>}
+                {isInternational && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
                   <h4 className="font-black text-[#00d9ff]">International qualification snapshot</h4>
                   <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
                     <p className="text-[#b8cbe0]">Entries <strong className="block text-lg text-[#eaf2fc]">{internationalRows.length}</strong></p>
