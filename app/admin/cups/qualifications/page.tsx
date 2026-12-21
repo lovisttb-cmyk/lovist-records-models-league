@@ -10,6 +10,7 @@ type Entry = { id: string; cup_type_slug: string; model_id: string; qualificatio
 
 const cupNames: Record<string, string> = {
   "models-league-cup": "Model's League Cup",
+  "models-challenge-cup": "Model's Challenge Cup",
   "models-champions-cup": "Model's Champions Cup",
   "models-duel-cup": "Model's Duel Cup",
 };
@@ -96,8 +97,8 @@ export default function CupQualificationsPage() {
     try {
       const { data, error: rpcError } = await getSupabaseBrowserClient().rpc("lrml_generate_cup_qualifications", { p_season_id: seasonId });
       if (rpcError) throw rpcError;
-      const result = data as { league_cup_qualifiers: number; champions_cup_league_qualifiers: number; duel_cup_league_qualifiers: number };
-      setNotice(`Generated ${result.league_cup_qualifiers} League Cup, ${result.champions_cup_league_qualifiers} Champions Cup and ${result.duel_cup_league_qualifiers} Duel Cup league-position qualifiers. Remaining official pathways are marked pending.`);
+      const result = data as { league_cup_qualifiers: number; challenge_cup_league_qualifiers: number; challenge_cup_external_qualifiers: number; challenge_cup_total_qualifiers: number; champions_cup_league_qualifiers: number; duel_cup_league_qualifiers: number };
+      setNotice(`Generated ${result.league_cup_qualifiers} League Cup qualifiers; ${result.challenge_cup_total_qualifiers} Challenge Cup qualifiers (${result.challenge_cup_league_qualifiers} league + ${result.challenge_cup_external_qualifiers} approved external); ${result.champions_cup_league_qualifiers} Champions Cup and ${result.duel_cup_league_qualifiers} Duel Cup league-position qualifiers. Other official pathways remain pending.`);
       await loadRuns(seasonId);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Cup qualification could not be generated.");
@@ -117,7 +118,7 @@ export default function CupQualificationsPage() {
         <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
         <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
         <h1 className="mt-3 text-4xl font-black">Cup qualification engine</h1>
-        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Generate an auditable qualification snapshot from a completed season. This stage automates the league-table pathways for the League Cup, Champions Cup and Duel Cup, then requires a separate Commissioner review and approval before the snapshot can be used. It does not create draws, fixtures or results.</p>
+        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Generate an auditable qualification snapshot from a completed season. This stage records League Cup, Challenge Cup (all eligible league models plus approved external registrations), Champions Cup and Duel Cup league-position pathways. A separate Commissioner review and approval is required before the snapshot can be used. It does not create draws, fixtures or results.</p>
 
         {loading && <p className="mt-8">Checking Commissioner access…</p>}
         {!loading && !authorized && <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6"><h2 className="font-bold text-[#ffb52e]">Commissioner access required.</h2><Link href="/register/" className="mt-3 inline-block text-sm text-[#00d9ff]">Sign in →</Link></section>}
@@ -137,7 +138,7 @@ export default function CupQualificationsPage() {
           {notice && <p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
 
           <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
-            <h2 className="text-xl font-black">Qualification history</h2><p className="mt-2 text-sm text-[#a9bfd8]">Generated snapshots must be reviewed and then approved. Approval rechecks all 96 expected entries and confirms every qualified model remains approved and eligibility-verified.</p>
+            <h2 className="text-xl font-black">Qualification history</h2><p className="mt-2 text-sm text-[#a9bfd8]">Generated snapshots must be reviewed and then approved. Approval rechecks the 60 League Cup, 60 Challenge Cup league entries, every currently approved external Challenge Cup entry, 18 Champions Cup and 18 Duel Cup entries, and verifies current eligibility.</p>
             {runs.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No qualification snapshots have been generated for this season.</p> : runs.map(run => <div key={run.id} className="mt-4 rounded-xl border border-[#365575] p-4"><div className="flex flex-wrap justify-between gap-2"><strong>{new Date(run.generated_at).toLocaleString()}</strong><span className="text-xs font-bold uppercase text-[#00d9ff]">{run.status}</span></div><p className="mt-2 text-xs text-[#8ca9c8]">{run.notes}</p>
               {run.reviewed_at && <p className="mt-2 text-xs text-[#8ca9c8]">Reviewed: {new Date(run.reviewed_at).toLocaleString()}</p>}
               {run.approved_at && <p className="mt-1 text-xs text-[#8ca9c8]">Approved: {new Date(run.approved_at).toLocaleString()}</p>}
@@ -156,7 +157,7 @@ export default function CupQualificationsPage() {
 
           <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
             <h2 className="font-black text-[#ffcf70]">Qualification pathways still pending</h2>
-            <p className="mt-3 text-sm leading-6 text-[#a9bfd8]">Cup-winner and runner-up routes, Challenge Cup external registrations, country and continent qualification, worldwide entries, Super Cup, International Proshield and Season Raiser Shield require their own approved source records and are deliberately not guessed or auto-filled in this stage.</p>
+            <p className="mt-3 text-sm leading-6 text-[#a9bfd8]">Cup-winner and runner-up routes, country and continent qualification, worldwide entries, Super Cup, International Proshield and Season Raiser Shield still require their own approved source records and are deliberately not guessed or auto-filled in this stage.</p>
           </section>
         </>}
       </div>
