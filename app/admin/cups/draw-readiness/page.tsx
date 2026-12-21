@@ -15,12 +15,10 @@ type PendingPathway = { cup: string; detail: string };
 const pending: PendingPathway[] = [
   { cup: "Model's Champions Cup", detail: "Winners of all cup competitions, in addition to league top-three qualifiers." },
   { cup: "Model's Duel Cup", detail: "Runners-up of all cup competitions, in addition to 4th–6th league positions." },
-  { cup: "Model's Super Cup", detail: "Winners of the Champions, Duel, Challenge and League Cups." },
   { cup: "Model's Nations Cup", detail: "Approved country representation and country qualification records." },
   { cup: "Model's Intercontinental Cup", detail: "Approved continent mapping and qualification records." },
   { cup: "Model's World Cup", detail: "Approved eligible worldwide entries." },
-  { cup: "Model's International Proshield", detail: "Winners of the Nations, Intercontinental and World Cups." },
-  { cup: "Model's Season Raiser Shield", detail: "Winners of the Challenge Cup, League Cup and six divisional leagues." },
+  { cup: "Model's Season Raiser Shield", detail: "Challenge and League Cup winners are sourced from official outcomes; six divisional league champions still require a formally configured standings pathway." },
 ];
 
 export default function CupDrawReadinessPage() {
