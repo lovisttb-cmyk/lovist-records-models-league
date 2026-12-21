@@ -90,11 +90,12 @@ export default function CupRegulationsPage() {
     finally { setBusy(false); }
   }
 
+  const isGroupStage = selected?.cup_types?.format === "group_stage";
   const fields: { key: keyof Draft; label: string; hint: string }[] = [
-    { key: "format_details", label: "Competition format and stages", hint: "Specify the official structure: rounds, group layout, match format, number of entrants or other applicable stages. Enter only approved LRML rules." },
-    { key: "draw_method", label: "Draw and seeding method", hint: "Record how entrants are seeded, how the draw is conducted, and any restrictions or separation rules." },
-    { key: "progression_rules", label: "Qualification and progression", hint: "Record who advances from each stage, how ties are resolved for advancement, and any byes or placement routes." },
-    { key: "tie_break_rules", label: "Tie-break order", hint: "List the official tie-break criteria in their exact order, including any final decision method." },
+    { key: "format_details", label: "Competition format and stages", hint: isGroupStage ? "Record the approved number of groups, entrants per group, match schedule structure, home/away or single round format, and any later stages. Do not leave group sizes or match format to system assumptions." : "Specify the official structure: rounds, match format, number of entrants, byes or other applicable stages. Enter only approved LRML rules." },
+    { key: "draw_method", label: "Draw and seeding method", hint: isGroupStage ? "Specify approved seeding pots or ranking basis, draw procedure, country/continent separation rules if any, and how vacant places or withdrawals are handled." : "Record how entrants are seeded, how the draw is conducted, and any restrictions or separation rules." },
+    { key: "progression_rules", label: "Qualification and progression", hint: isGroupStage ? "Specify exactly how many entrants advance from each group, whether additional best-placed entrants qualify, and the format of any later stage." : "Record who advances from each stage, how ties are resolved for advancement, and any byes or placement routes." },
+    { key: "tie_break_rules", label: "Tie-break order", hint: isGroupStage ? "List the complete group-ranking tie-break order, including points, score-based criteria, head-to-head rules and any final decision method, exactly as approved." : "List the official tie-break criteria in their exact order, including any final decision method." },
     { key: "eligibility_notes", label: "Eligibility and entry notes", hint: "Record entry requirements, approved qualification pathways, withdrawals and replacement rules." },
     { key: "regulations", label: "Full competition regulations", hint: "Enter the complete approved regulations or a clear reference to the formally adopted LRML regulation document." }
   ];
