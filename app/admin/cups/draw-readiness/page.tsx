@@ -62,11 +62,16 @@ export default function CupDrawReadinessPage() {
         ? await db.from("cup_qualification_entries").select("run_id,cup_type_slug,qualification_source").in("run_id", approvedRunIds)
         : { data: [], error: null };
       if (qualificationResult.error) throw qualificationResult.error;
+      const outcomeResult = approvedRunIds.length
+        ? await db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id").in("run_id", approvedRunIds)
+        : { data: [], error: null };
+      if (outcomeResult.error) throw outcomeResult.error;
       setEditions((editionResult.data ?? []) as unknown as Edition[]);
       setRules((ruleResult.data ?? []) as Rule[]);
       setRuns((runResult.data ?? []) as Run[]);
       setExternalEntries((entryResult.data ?? []) as ExternalEntry[]);
       setQualificationEntries((qualificationResult.data ?? []) as QualificationEntry[]);
+      setOutcomeEntries((outcomeResult.data ?? []) as OutcomeEntry[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load cup draw readiness.");
     } finally { setLoading(false); }
