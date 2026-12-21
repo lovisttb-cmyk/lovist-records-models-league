@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Run = { id: string; season_id: string; status: string; generated_at: string; seasons: { name: string } | null };
-type Entry = { id: string; target_cup_type_slug: string; qualification_route: string; model_id: string; source_competition_id: string | null; source_division_id: number | null; models: { public_name: string } | null; cup_competitions: { cup_type_slug: string; cup_types: { name: string } | null } | null; divisions: { name: string } | null };
+type Entry = { id: string; target_cup_type_slug: string; qualification_route: string; model_id: string; source_competition_id: string | null; source_division_id: number | null; models: { public_name: string; status: string; adult_eligibility_confirmed: boolean | null; eligibility_verified_at: string | null } | null; cup_competitions: { cup_type_slug: string; cup_types: { name: string } | null } | null; divisions: { name: string } | null };
 type Report = { champions_cup_source_outcomes: number; champions_cup_distinct_winners: number; champions_cup_duplicate_winner_routes: number; champions_cup_missing_sources: string[]; duel_cup_source_outcomes: number; duel_cup_distinct_runners_up: number; duel_cup_duplicate_runner_up_routes: number; duel_cup_missing_sources: string[]; season_raiser_divisions?: { division_champions_qualified: number; divisions_ready: number; divisions_unresolved: string[]; division_details: { division_name: string; status: string }[] } };
 
 export default function CupOutcomeQualificationsPage() {
@@ -38,7 +38,7 @@ export default function CupOutcomeQualificationsPage() {
       setRunId(current => current || list[0]?.id || "");
       if (list.length) {
         const selected = list.find(item => item.id === runId) ?? list[0];
-        const { data: rows, error: entryError } = await db.from("cup_outcome_qualification_entries").select("id,target_cup_type_slug,qualification_route,model_id,source_competition_id,source_division_id,models(public_name),cup_competitions(cup_type_slug,cup_types(name)),divisions(name)").eq("run_id", selected.id).order("created_at");
+        const { data: rows, error: entryError } = await db.from("cup_outcome_qualification_entries").select("id,target_cup_type_slug,qualification_route,model_id,source_competition_id,source_division_id,models(public_name,status,adult_eligibility_confirmed,eligibility_verified_at),cup_competitions(cup_type_slug,cup_types(name)),divisions(name)").eq("run_id", selected.id).order("created_at");
         if (entryError) throw entryError;
         setEntries((rows ?? []) as unknown as Entry[]);
       } else setEntries([]);
@@ -74,6 +74,13 @@ export default function CupOutcomeQualificationsPage() {
     "models-international-proshield": "International Proshield",
     "models-season-raiser-shield": "Season Raiser Shield",
   };
+
+  const eligibilityReview = entries.filter(entry =>
+    !entry.models ||
+    entry.models.status !== "approved" ||
+    entry.models.adult_eligibility_confirmed !== true ||
+    !entry.models.eligibility_verified_at
+  );
   const repeatedModels = Object.values(entries.reduce<Record<string, Entry[]>>((groups, entry) => {
     (groups[entry.model_id] ??= []).push(entry);
     return groups;
@@ -97,6 +104,15 @@ export default function CupOutcomeQualificationsPage() {
       {report && <section className="mt-6 grid gap-4 sm:grid-cols-2"><article className="rounded-2xl border border-[#365575] bg-[#10233d] p-5"><h2 className="font-black">Champions Cup</h2><p className="mt-3 text-sm text-[#b8cbe0]">Source winner declarations: <strong>{report.champions_cup_source_outcomes}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Distinct winning models: <strong>{report.champions_cup_distinct_winners}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Duplicate routes: <strong>{report.champions_cup_duplicate_winner_routes}</strong></p><p className="mt-3 text-xs text-[#ffcf70]">Missing source outcomes: {report.champions_cup_missing_sources.join(", ") || "None"}</p></article><article className="rounded-2xl border border-[#365575] bg-[#10233d] p-5"><h2 className="font-black">Duel Cup</h2><p className="mt-3 text-sm text-[#b8cbe0]">Source runner-up declarations: <strong>{report.duel_cup_source_outcomes}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Distinct runner-up models: <strong>{report.duel_cup_distinct_runners_up}</strong></p><p className="mt-1 text-sm text-[#b8cbe0]">Duplicate routes: <strong>{report.duel_cup_duplicate_runner_up_routes}</strong></p><p className="mt-3 text-xs text-[#ffcf70]">Missing source outcomes: {report.duel_cup_missing_sources.join(", ") || "None"}</p></article></section>}
       <section className="mt-8 grid gap-6 lg:grid-cols-2">{[{title:"Champions Cup · cup winners",rows:champions},{title:"Duel Cup · cup runners-up",rows:duel},{title:"Season Raiser Shield · cup and division winners",rows:seasonRaiser}].map(group => <article key={group.title} className="rounded-2xl border border-[#24415f] bg-[#10233d] p-6"><h2 className="text-xl font-black">{group.title}</h2>{group.rows.length === 0 ? <p className="mt-4 text-sm text-[#a9bfd8]">No qualification entries recorded for this snapshot.</p> : group.rows.map(row => <div key={row.id} className="mt-3 rounded-xl border border-[#365575] p-4"><p className="font-bold">{row.models?.public_name ?? "Approved model"}</p><p className="mt-1 text-xs text-[#8ca9c8]">Source: {row.divisions?.name ?? row.cup_competitions?.cup_types?.name ?? row.cup_competitions?.cup_type_slug ?? "Cup edition"}</p></div>)}</article>)}</section>
 
+
+      <section className="mt-8 rounded-2xl border border-red-500/30 bg-[#10233d] p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-xl font-black">Current model eligibility recheck</h2>
+          <span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span>
+        </div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">Compares each saved cup-outcome qualification entry with the model's current approval and adult-eligibility verification fields. This is a read-only warning for the Commissioner; it does not erase a historical qualification, suspend a model, or decide whether a competition entry must be withdrawn.</p>
+        {eligibilityReview.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">All loaded cup-outcome entries currently point to approved models with adult eligibility confirmed and a verification timestamp.</p> : <div className="mt-4 space-y-3">{eligibilityReview.map(entry => <article key={entry.id} className="rounded-xl border border-red-400/30 bg-[#0b1b30] p-4"><h3 className="font-bold">{entry.models?.public_name ?? "Model record unavailable"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{cupLabels[entry.target_cup_type_slug] ?? entry.target_cup_type_slug} · {entry.qualification_route === "cup_runner_up" ? "Runner-up" : "Winner"}</p><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-200">{!entry.models && <li>Model record could not be loaded.</li>}{entry.models && entry.models.status !== "approved" && <li>Current model status: {entry.models.status}.</li>}{entry.models && entry.models.adult_eligibility_confirmed !== true && <li>Adult eligibility is not currently confirmed.</li>}{entry.models && !entry.models.eligibility_verified_at && <li>No current eligibility verification timestamp is recorded.</li>}</ul></article>)}</div>}
+      </section>
       <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-black">Repeated model pathways audit</h2>
