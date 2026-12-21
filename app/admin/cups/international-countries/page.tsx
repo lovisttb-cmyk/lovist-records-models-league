@@ -20,6 +20,9 @@ export default function InternationalCountriesPage() {
   const [editing, setEditing] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [directorySearch, setDirectorySearch] = useState("");
+  const [directoryContinent, setDirectoryContinent] = useState("All");
+  const [directoryStatus, setDirectoryStatus] = useState("All");
 
   const load = useCallback(async () => {
     setLoading(true); setError("");
@@ -98,6 +101,33 @@ export default function InternationalCountriesPage() {
   }
 
   const activeCount = countries.filter(item => item.is_active).length;
+  const filteredCountries = countries.filter(item => {
+    const term = directorySearch.trim().toLocaleLowerCase();
+    const matchesSearch = !term || [item.country_name, item.iso_alpha2 ?? "", item.continent]
+      .some(value => value.toLocaleLowerCase().includes(term));
+    const matchesContinent = directoryContinent === "All" || item.continent === directoryContinent;
+    const matchesStatus = directoryStatus === "All" ||
+      (directoryStatus === "Active" ? item.is_active : !item.is_active);
+    return matchesSearch && matchesContinent && matchesStatus;
+  });
+
+  function exportCountryDirectory() {
+    const headers = ["Country", "ISO alpha-2", "Continent", "Status"];
+    const escapeCsv = (value: string) => '"' + value.replace(/"/g, '""') + '"';
+    const rows = countries.map(item => [
+      item.country_name, item.iso_alpha2 ?? "", item.continent, item.is_active ? "Active" : "Inactive",
+    ]);
+    const csv = [headers, ...rows].map(row => row.map(escapeCsv).join(",")).join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "lrml-country-registry.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
   const activeMissingIso = countries.filter(item => item.is_active && !item.iso_alpha2?.trim()).sort((a, b) => a.country_name.localeCompare(b.country_name));
   const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
@@ -144,7 +174,15 @@ export default function InternationalCountriesPage() {
           <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
             <h2 className="text-xl font-black">Country directory</h2>
             <p className="mt-2 text-sm text-[#a9bfd8]">Use one consistent country name for model profiles. Existing free-text country values are not automatically reassigned; add the exact country label used by profiles, then review aliases before qualification.</p>
-            <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-[#55bfff]"><tr><th className="py-3 pr-4">Country</th><th className="py-3 pr-4">ISO code</th><th className="py-3 pr-4">Continent</th><th className="py-3 pr-4">Status</th><th className="py-3">Action</th></tr></thead><tbody>{countries.map(item => <tr key={item.id} className="border-t border-[#24415f]"><td className="py-3 pr-4 font-bold">{item.country_name}</td><td className="py-3 pr-4">{item.iso_alpha2 ?? "—"}</td><td className="py-3 pr-4">{item.continent}</td><td className="py-3 pr-4">{item.is_active ? "Active" : "Inactive"}</td><td className="py-3"><button onClick={() => edit(item)} className="rounded-lg border border-[#55718e] px-3 py-2 text-xs font-bold">Edit</button></td></tr>)}</tbody></table></div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_190px_150px_auto]">
+              <input value={directorySearch} onChange={event => setDirectorySearch(event.target.value)} className={field} placeholder="Search country, ISO code or continent" aria-label="Search country directory" />
+              <select value={directoryContinent} onChange={event => setDirectoryContinent(event.target.value)} className={field} aria-label="Filter by continent"><option>All</option>{continents.map(value => <option key={value}>{value}</option>)}</select>
+              <select value={directoryStatus} onChange={event => setDirectoryStatus(event.target.value)} className={field} aria-label="Filter by status"><option>All</option><option>Active</option><option>Inactive</option></select>
+              <button type="button" onClick={exportCountryDirectory} disabled={!countries.length} className="mt-2 rounded-xl border border-[#00d9ff] px-4 py-3 text-sm font-bold text-[#9eeeff] disabled:opacity-40">Export CSV</button>
+            </div>
+            <p className="mt-3 text-xs text-[#8ca9c8]">Showing {filteredCountries.length} of {countries.length} country records. CSV export includes the complete registry, regardless of current filters.</p>
+            <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-[#55bfff]"><tr><th className="py-3 pr-4">Country</th><th className="py-3 pr-4">ISO code</th><th className="py-3 pr-4">Continent</th><th className="py-3 pr-4">Status</th><th className="py-3">Action</th></tr></thead><tbody>{filteredCountries.map(item => <tr key={item.id} className="border-t border-[#24415f]"><td className="py-3 pr-4 font-bold">{item.country_name}</td><td className="py-3 pr-4">{item.iso_alpha2 ?? "—"}</td><td className="py-3 pr-4">{item.continent}</td><td className="py-3 pr-4">{item.is_active ? "Active" : "Inactive"}</td><td className="py-3"><button onClick={() => edit(item)} className="rounded-lg border border-[#55718e] px-3 py-2 text-xs font-bold">Edit</button></td></tr>)}</tbody></table></div>
+            {!filteredCountries.length && countries.length > 0 && <p className="mt-4 rounded-xl border border-dashed border-[#365575] p-6 text-sm text-[#a9bfd8]">No country records match these search filters. Clear the search or choose another continent/status.</p>}
             {!countries.length && <p className="mt-4 rounded-xl border border-dashed border-[#365575] p-6 text-sm text-[#a9bfd8]">No countries mapped yet. Add the countries represented by LRML members before enabling international cup qualification.</p>}
           </section>
         </>}
