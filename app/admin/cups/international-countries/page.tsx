@@ -1,0 +1,106 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+
+type Country = { id: string; country_name: string; iso_alpha2: string | null; continent: string; is_active: boolean };
+const continents = ["Africa", "Asia", "Europe", "North America", "South America", "Oceania"];
+const field = "mt-2 w-full rounded-xl border border-[#315579] bg-[#081426] px-4 py-3 text-sm text-[#eaf2fc]";
+
+export default function InternationalCountriesPage() {
+  const [authorized, setAuthorized] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [countries, setCountries] = useState<Country[]>([]);
+  const [countryName, setCountryName] = useState("");
+  const [iso, setIso] = useState("");
+  const [continent, setContinent] = useState("Africa");
+  const [active, setActive] = useState(true);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setError("");
+    try {
+      const db = getSupabaseBrowserClient();
+      const { data: auth, error: authError } = await db.auth.getUser();
+      if (authError) throw authError;
+      if (!auth.user) { setAuthorized(false); return; }
+      const { data: profile, error: profileError } = await db.from("profiles").select("account_role").eq("id", auth.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      const allowed = profile?.account_role === "commissioner";
+      setAuthorized(allowed);
+      if (!allowed) return;
+      const { data, error: queryError } = await db.from("lrml_country_continent_mappings")
+        .select("id,country_name,iso_alpha2,continent,is_active").order("country_name");
+      if (queryError) throw queryError;
+      setCountries((data ?? []) as Country[]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to load country mappings.");
+    } finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  function reset() { setCountryName(""); setIso(""); setContinent("Africa"); setActive(true); setEditing(null); }
+
+  function edit(item: Country) {
+    setEditing(item.id); setCountryName(item.country_name); setIso(item.iso_alpha2 ?? "");
+    setContinent(item.continent); setActive(item.is_active); setNotice(""); setError("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: rpcError } = await getSupabaseBrowserClient().rpc("lrml_commissioner_upsert_country_continent", {
+        p_country_name: countryName, p_continent: continent,
+        p_iso_alpha2: iso.trim() || null, p_is_active: active,
+      });
+      if (rpcError) throw rpcError;
+      setNotice(editing ? "Country mapping updated." : "Country mapping added.");
+      reset(); await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to save country mapping.");
+    } finally { setBusy(false); }
+  }
+
+  const activeCount = countries.filter(item => item.is_active).length;
+  return (
+    <main className="min-h-screen bg-[#081426] px-5 py-10 text-[#eaf2fc] sm:px-8">
+      <div className="mx-auto max-w-5xl">
+        <Link href="/admin/cups/" className="text-sm font-bold text-[#00d9ff]">← Cups management</Link>
+        <p className="mt-8 text-xs font-black tracking-[.25em] text-[#ffb52e]">LRML · COMMISSIONER WORKSPACE</p>
+        <h1 className="mt-3 text-4xl font-black">International country registry</h1>
+        <p className="mt-4 max-w-3xl leading-7 text-[#a9bfd8]">Maintain the official country-to-continent directory used for international cup eligibility. LRML uses the six geographic continents; this is not a football-confederation grouping. Country records are managed by the Commissioner.</p>
+        {loading && <p className="mt-8">Checking Commissioner access…</p>}
+        {!loading && !authorized && <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6"><h2 className="font-bold text-[#ffb52e]">Commissioner access required.</h2><Link href="/register/" className="mt-3 inline-block text-sm text-[#00d9ff]">Sign in →</Link></section>}
+        {authorized && <>
+          <section className="mt-8 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Total country records</p><p className="mt-1 text-2xl font-black">{countries.length}</p></div>
+            <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Active mappings</p><p className="mt-1 text-2xl font-black">{activeCount}</p></div>
+            <div className="rounded-xl border border-[#24415f] bg-[#10233d] p-4"><p className="text-xs text-[#a9bfd8]">Geographic groups</p><p className="mt-1 text-2xl font-black">6</p></div>
+          </section>
+          {error && <p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
+          {notice && <p role="status" className="mt-5 rounded-xl border border-[#00d9ff]/30 p-4 text-sm text-[#9eeeff]">{notice}</p>}
+          <form onSubmit={save} className="mt-7 grid gap-4 rounded-2xl border border-[#24415f] bg-[#10233d] p-6 sm:grid-cols-2">
+            <h2 className="text-xl font-black sm:col-span-2">{editing ? "Edit country mapping" : "Add a country mapping"}</h2>
+            <label className="text-xs font-bold">COUNTRY NAME<input required maxLength={100} value={countryName} onChange={event => setCountryName(event.target.value)} className={field} placeholder="e.g. Nigeria" /></label>
+            <label className="text-xs font-bold">ISO 3166-1 ALPHA-2 (OPTIONAL)<input maxLength={2} minLength={2} value={iso} onChange={event => setIso(event.target.value.toUpperCase())} className={field} placeholder="e.g. NG" /></label>
+            <label className="text-xs font-bold">GEOGRAPHIC CONTINENT<select value={continent} onChange={event => setContinent(event.target.value)} className={field}>{continents.map(value => <option key={value}>{value}</option>)}</select></label>
+            <label className="flex items-center gap-3 text-sm font-bold"><input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} /> Active for international qualification</label>
+            <div className="flex flex-wrap gap-3 sm:col-span-2"><button disabled={busy || !countryName.trim()} className="rounded-xl bg-[#00d9ff] px-6 py-3 text-sm font-black text-[#081426] disabled:opacity-50">{busy ? "Saving…" : editing ? "Update mapping" : "Add mapping"}</button>{editing && <button type="button" onClick={reset} className="rounded-xl border border-[#55718e] px-5 py-3 text-sm font-bold">Cancel edit</button>}</div>
+          </form>
+          <section className="mt-8 rounded-2xl border border-[#24415f] bg-[#10233d] p-6">
+            <h2 className="text-xl font-black">Country directory</h2>
+            <p className="mt-2 text-sm text-[#a9bfd8]">Use one consistent country name for model profiles. Existing free-text country values are not automatically reassigned; add the exact country label used by profiles, then review aliases before qualification.</p>
+            <div className="mt-4 overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="text-[#55bfff]"><tr><th className="py-3 pr-4">Country</th><th className="py-3 pr-4">ISO code</th><th className="py-3 pr-4">Continent</th><th className="py-3 pr-4">Status</th><th className="py-3">Action</th></tr></thead><tbody>{countries.map(item => <tr key={item.id} className="border-t border-[#24415f]"><td className="py-3 pr-4 font-bold">{item.country_name}</td><td className="py-3 pr-4">{item.iso_alpha2 ?? "—"}</td><td className="py-3 pr-4">{item.continent}</td><td className="py-3 pr-4">{item.is_active ? "Active" : "Inactive"}</td><td className="py-3"><button onClick={() => edit(item)} className="rounded-lg border border-[#55718e] px-3 py-2 text-xs font-bold">Edit</button></td></tr>)}</tbody></table></div>
+            {!countries.length && <p className="mt-4 rounded-xl border border-dashed border-[#365575] p-6 text-sm text-[#a9bfd8]">No countries mapped yet. Add the countries represented by LRML members before enabling international cup qualification.</p>}
+          </section>
+        </>}
+      </div>
+    </main>
+  );
+}
