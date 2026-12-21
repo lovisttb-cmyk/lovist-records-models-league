@@ -9,6 +9,7 @@ type Rule = { competition_id: string; status: string; approved_at: string | null
 type Run = { id: string; season_id: string; status: string; approved_at: string | null; generated_at: string };
 type ExternalEntry = { competition_id: string; status: "pending" | "approved" | "rejected" };
 type QualificationEntry = { run_id: string; cup_type_slug: string; qualification_source: string };
+type OutcomeEntry = { run_id: string; target_cup_type_slug: string; model_id: string; source_competition_id: string };
 type PendingPathway = { cup: string; detail: string };
 
 const pending: PendingPathway[] = [
@@ -30,6 +31,7 @@ export default function CupDrawReadinessPage() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [externalEntries, setExternalEntries] = useState<ExternalEntry[]>([]);
   const [qualificationEntries, setQualificationEntries] = useState<QualificationEntry[]>([]);
+  const [outcomeEntries, setOutcomeEntries] = useState<OutcomeEntry[]>([]);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -60,11 +62,16 @@ export default function CupDrawReadinessPage() {
         ? await db.from("cup_qualification_entries").select("run_id,cup_type_slug,qualification_source").in("run_id", approvedRunIds)
         : { data: [], error: null };
       if (qualificationResult.error) throw qualificationResult.error;
+      const outcomeResult = approvedRunIds.length
+        ? await db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id").in("run_id", approvedRunIds)
+        : { data: [], error: null };
+      if (outcomeResult.error) throw outcomeResult.error;
       setEditions((editionResult.data ?? []) as unknown as Edition[]);
       setRules((ruleResult.data ?? []) as Rule[]);
       setRuns((runResult.data ?? []) as Run[]);
       setExternalEntries((entryResult.data ?? []) as ExternalEntry[]);
       setQualificationEntries((qualificationResult.data ?? []) as QualificationEntry[]);
+      setOutcomeEntries((outcomeResult.data ?? []) as OutcomeEntry[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load cup draw readiness.");
     } finally { setLoading(false); }
@@ -102,6 +109,9 @@ export default function CupDrawReadinessPage() {
               const leaguePositionSnapshot = snapshotRows.filter(entry => entry.qualification_source === "league_position").length;
               const expectedLeaguePositionCount = edition.cup_type_slug === "models-champions-cup" || edition.cup_type_slug === "models-duel-cup" ? 18 : 0;
               const leaguePositionPathwayReady = Boolean(approvedRun && expectedLeaguePositionCount > 0 && leaguePositionSnapshot === expectedLeaguePositionCount);
+              const outcomePathwayRows = approvedRun ? outcomeEntries.filter(entry => entry.run_id === approvedRun.id && entry.target_cup_type_slug === edition.cup_type_slug) : [];
+              const outcomePathwayModels = new Set(outcomePathwayRows.map(entry => entry.model_id));
+              const outcomePathwayReady = outcomePathwayRows.length === 9 && outcomePathwayModels.size === 9;
               const completeSourceReady = edition.cup_type_slug === "models-league-cup"
                 ? Boolean(approvedRun && snapshotRows.length === 60)
                 : isChallengeCup
@@ -120,8 +130,18 @@ export default function CupDrawReadinessPage() {
                     <p className="text-[#b8cbe0]">Pending <strong className="block text-lg text-[#ffcf70]">{pendingExternal}</strong></p>
                     <p className="text-[#b8cbe0]">Rejected <strong className="block text-lg text-[#a9bfd8]">{rejectedExternal}</strong></p>
                   </div>
-                  <div className="mt-4 border-t border-[#365575] pt-3 text-sm text-[#b8cbe0]">\n                    <p>Approved snapshot: <strong className="text-[#8ee7b0]">{approvedRun ? `${snapshotRows.length} Challenge Cup entries` : "No approved snapshot"}</strong></p>\n                    <p className="mt-1 text-xs text-[#a9bfd8]">Snapshot breakdown: {challengeLeagueSnapshot} league + {challengeExternalSnapshot} external. Current approved external registrations: {approvedExternal}.</p>\n                    {approvedRun && challengeExternalSnapshot !== approvedExternal && <p className="mt-2 text-xs font-bold text-[#ffcf70]">Snapshot is out of date. Regenerate, review and approve qualifications before draw setup.</p>}\n                  </div>\n                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
+                  <div className="mt-4 border-t border-[#365575] pt-3 text-sm text-[#b8cbe0]">
+                    <p>Approved snapshot: <strong className="text-[#8ee7b0]">{approvedRun ? `${snapshotRows.length} Challenge Cup entries` : "No approved snapshot"}</strong></p>
+                    <p className="mt-1 text-xs text-[#a9bfd8]">Snapshot breakdown: {challengeLeagueSnapshot} league + {challengeExternalSnapshot} external. Current approved external registrations: {approvedExternal}.</p>
+                    {approvedRun && challengeExternalSnapshot !== approvedExternal && <p className="mt-2 text-xs font-bold text-[#ffcf70]">Snapshot is out of date. Regenerate, review and approve qualifications before draw setup.</p>}
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
+                </div>}
+                {(edition.cup_type_slug === "models-champions-cup" || edition.cup_type_slug === "models-duel-cup") && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                  <p className="text-[#b8cbe0]">Official cup-outcome pathways: <strong className={outcomePathwayReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{outcomePathwayRows.length} / 9 source outcomes</strong> · {outcomePathwayModels.size} distinct models</p>
+                  <p className="mt-2 text-xs leading-5 text-[#ffcf70]">{outcomePathwayReady ? "All nine other cup outcomes are represented with distinct models." : "Generate or refresh winner / runner-up pathways after official outcomes are declared. Nine completed source cups and nine distinct models are required."}</p>
+                  <Link href="/admin/cups/outcome-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Manage winner / runner-up pathways →</Link>
                 </div>}
                 {hasLeagueSnapshotPathway && edition.cup_type_slug !== "models-league-cup" && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
                   <p className="text-[#b8cbe0]">League-position qualifiers in approved snapshot: <strong className={leaguePositionPathwayReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{leaguePositionSnapshot} / {expectedLeaguePositionCount}</strong></p>
