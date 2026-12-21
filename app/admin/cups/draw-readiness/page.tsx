@@ -10,14 +10,12 @@ type Run = { id: string; season_id: string; status: string; approved_at: string 
 type ExternalEntry = { competition_id: string; status: "pending" | "approved" | "rejected" };
 type QualificationEntry = { run_id: string; cup_type_slug: string; qualification_source: string };
 type OutcomeEntry = { run_id: string; target_cup_type_slug: string; model_id: string; source_competition_id: string | null; source_division_id: number | null };
+type InternationalEntry = { run_id: string; cup_type_slug: string; model_id: string; country_name_snapshot: string; continent_snapshot: string };
 type PendingPathway = { cup: string; detail: string };
 
 const pending: PendingPathway[] = [
   { cup: "Model's Champions Cup", detail: "Winners of all cup competitions, in addition to league top-three qualifiers." },
   { cup: "Model's Duel Cup", detail: "Runners-up of all cup competitions, in addition to 4th–6th league positions." },
-  { cup: "Model's Nations Cup", detail: "Approved country representation and country qualification records." },
-  { cup: "Model's Intercontinental Cup", detail: "Approved continent mapping and qualification records." },
-  { cup: "Model's World Cup", detail: "Approved eligible worldwide entries." },
 ];
 
 export default function CupDrawReadinessPage() {
@@ -29,6 +27,7 @@ export default function CupDrawReadinessPage() {
   const [externalEntries, setExternalEntries] = useState<ExternalEntry[]>([]);
   const [qualificationEntries, setQualificationEntries] = useState<QualificationEntry[]>([]);
   const [outcomeEntries, setOutcomeEntries] = useState<OutcomeEntry[]>([]);
+  const [internationalEntries, setInternationalEntries] = useState<InternationalEntry[]>([]);
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
@@ -59,16 +58,23 @@ export default function CupDrawReadinessPage() {
         ? await db.from("cup_qualification_entries").select("run_id,cup_type_slug,qualification_source").in("run_id", approvedRunIds)
         : { data: [], error: null };
       if (qualificationResult.error) throw qualificationResult.error;
-      const outcomeResult = approvedRunIds.length
-        ? await db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id,source_division_id").in("run_id", approvedRunIds)
-        : { data: [], error: null };
+      const [outcomeResult, internationalResult] = await Promise.all([
+        approvedRunIds.length
+          ? db.from("cup_outcome_qualification_entries").select("run_id,target_cup_type_slug,model_id,source_competition_id,source_division_id").in("run_id", approvedRunIds)
+          : Promise.resolve({ data: [], error: null }),
+        approvedRunIds.length
+          ? db.from("cup_international_qualification_entries").select("run_id,cup_type_slug,model_id,country_name_snapshot,continent_snapshot").in("run_id", approvedRunIds)
+          : Promise.resolve({ data: [], error: null }),
+      ]);
       if (outcomeResult.error) throw outcomeResult.error;
+      if (internationalResult.error) throw internationalResult.error;
       setEditions((editionResult.data ?? []) as unknown as Edition[]);
       setRules((ruleResult.data ?? []) as Rule[]);
       setRuns((runResult.data ?? []) as Run[]);
       setExternalEntries((entryResult.data ?? []) as ExternalEntry[]);
       setQualificationEntries((qualificationResult.data ?? []) as QualificationEntry[]);
       setOutcomeEntries((outcomeResult.data ?? []) as OutcomeEntry[]);
+      setInternationalEntries((internationalResult.data ?? []) as InternationalEntry[]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to load cup draw readiness.");
     } finally { setLoading(false); }
@@ -110,6 +116,14 @@ export default function CupDrawReadinessPage() {
               const outcomePathwayModels = new Set(outcomePathwayRows.map(entry => entry.model_id));
               const outcomePathwayReady = outcomePathwayRows.length === 9 && outcomePathwayModels.size === 9;
               const isSeasonRaiser = edition.cup_type_slug === "models-season-raiser-shield";
+              const isInternational = ["models-nations-cup", "models-intercontinental-cup", "models-world-cup"].includes(edition.cup_type_slug);
+              const internationalRows = approvedRun ? internationalEntries.filter(entry => entry.run_id === approvedRun.id && entry.cup_type_slug === edition.cup_type_slug) : [];
+              const internationalModels = new Set(internationalRows.map(entry => entry.model_id));
+              const internationalCountries = new Set(internationalRows.map(entry => entry.country_name_snapshot));
+              const internationalContinents = new Set(internationalRows.map(entry => entry.continent_snapshot));
+              const internationalReady = internationalRows.length > 0 && internationalModels.size === internationalRows.length &&
+                (edition.cup_type_slug !== "models-nations-cup" || internationalCountries.size > 0) &&
+                (edition.cup_type_slug !== "models-intercontinental-cup" || internationalContinents.size > 0);
               const seasonRaiserCupWinners = outcomePathwayRows.filter(entry => entry.source_competition_id !== null);
               const seasonRaiserDivisionWinners = outcomePathwayRows.filter(entry => entry.source_division_id !== null);
               const seasonRaiserReady = seasonRaiserCupWinners.length === 2 && seasonRaiserDivisionWinners.length === 6;
@@ -119,7 +133,9 @@ export default function CupDrawReadinessPage() {
                   ? Boolean(approvedRun && challengeLeagueSnapshot === 60 && challengeExternalSnapshot === approvedExternal)
                   : isSeasonRaiser
                     ? Boolean(approvedRun && seasonRaiserReady)
-                    : false;
+                    : isInternational
+                      ? Boolean(approvedRun && internationalReady)
+                      : false;
               return <article key={edition.id} className="rounded-xl border border-[#365575] p-4">
                 <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="font-black">{edition.cup_types?.name ?? edition.cup_type_slug}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{edition.seasons?.name ?? "Season"} · {edition.cup_types?.format === "group_stage" ? "Group stage" : "Knockout"} · {edition.status.replaceAll("_", " ")}</p></div><span className={approvedRule && completeSourceReady ? "text-xs font-black text-[#8ee7b0]" : "text-xs font-black text-[#ffcf70]"}>{approvedRule && completeSourceReady ? "Initial checks passed" : "Not ready for draw"}</span></div>
                 <div className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
@@ -140,6 +156,16 @@ export default function CupDrawReadinessPage() {
                   </div>
                   <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">Only entries present in the approved season snapshot count toward draw readiness; newly approved applications require a refreshed snapshot.</p>
                   <Link href="/admin/cups/challenge-entries/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Review external entries →</Link>
+                </div>}
+                {isInternational && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
+                  <h4 className="font-black text-[#00d9ff]">International qualification snapshot</h4>
+                  <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <p className="text-[#b8cbe0]">Entries <strong className="block text-lg text-[#eaf2fc]">{internationalRows.length}</strong></p>
+                    <p className="text-[#b8cbe0]">Countries <strong className="block text-lg text-[#eaf2fc]">{internationalCountries.size}</strong></p>
+                    <p className="text-[#b8cbe0]">Continents <strong className="block text-lg text-[#eaf2fc]">{internationalContinents.size}</strong></p>
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-[#a9bfd8]">{internationalReady ? "A non-empty international entry snapshot is available. Competition-specific group sizes, draw rules and fixtures still require approved regulations and a separate draw workflow." : "Generate international entries after every eligible model has an active country-registry mapping. An empty or missing snapshot is not draw-ready."}</p>
+                  <Link href="/admin/cups/international-qualifications/" className="mt-3 inline-block text-sm font-bold text-[#00d9ff]">Manage international qualifications →</Link>
                 </div>}
                 {isSeasonRaiser && <div className="mt-3 rounded-lg border border-[#365575] bg-[#0b1b30] p-4 text-sm">
                   <p className="text-[#b8cbe0]">Official qualification entries: <strong className={seasonRaiserReady ? "text-[#8ee7b0]" : "text-[#ffcf70]"}>{seasonRaiserCupWinners.length}/2 cup winners · {seasonRaiserDivisionWinners.length}/6 division champions</strong></p>
