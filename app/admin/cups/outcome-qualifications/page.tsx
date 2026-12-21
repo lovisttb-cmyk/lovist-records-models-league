@@ -113,6 +113,29 @@ export default function CupOutcomeQualificationsPage() {
     URL.revokeObjectURL(url);
   }
 
+  function exportRepeatedPathways() {
+    const columns = ["Model ID", "Model name", "Total routes", "Qualification entry ID", "Target cup", "Qualification route", "Source competition", "Source division"];
+    const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = repeatedModels.flatMap(routes => routes.map(route => [
+      route.model_id,
+      route.models?.public_name ?? "",
+      routes.length,
+      route.id,
+      cupLabels[route.target_cup_type_slug] ?? route.target_cup_type_slug,
+      route.qualification_route,
+      route.cup_competitions?.cup_types?.name ?? route.cup_competitions?.cup_type_slug ?? "",
+      route.divisions?.name ?? "",
+    ].map(csvCell).join(",")));
+    const csv = [columns.map(csvCell).join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "lrml-repeated-cup-pathways.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const repeatedModels = Object.values(entries.reduce<Record<string, Entry[]>>((groups, entry) => {
     (groups[entry.model_id] ??= []).push(entry);
     return groups;
@@ -148,7 +171,7 @@ export default function CupOutcomeQualificationsPage() {
       <section className="mt-8 rounded-2xl border border-[#805f35] bg-[#10233d] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-black">Repeated model pathways audit</h2>
-          <span className="rounded-full border border-[#ffb52e]/40 px-3 py-1 text-xs font-bold text-[#ffcf70]">{repeatedModels.length} models with multiple routes</span>
+          <div className="flex items-center gap-3"><span className="rounded-full border border-[#ffb52e]/40 px-3 py-1 text-xs font-bold text-[#ffcf70]">{repeatedModels.length} models with multiple routes</span><button type="button" onClick={exportRepeatedPathways} disabled={repeatedModels.length === 0} className="rounded-full border border-[#00d9ff]/50 px-4 py-2 text-xs font-bold text-[#9eeeff] disabled:cursor-not-allowed disabled:opacity-40">Export pathways CSV</button></div>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">This read-only audit identifies models appearing through more than one official cup-outcome route in this approved snapshot. A repeated route is not automatically an error: the Commissioner should review the competition regulations before deciding whether any entry needs action. No qualification records are changed here.</p>
         {repeatedModels.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">No repeated model pathways found in the currently loaded cup-outcome entries.</p> : <div className="mt-4 space-y-3">{repeatedModels.map(routes => <article key={routes[0].model_id} className="rounded-xl border border-[#365575] bg-[#0b1b30] p-4"><h3 className="font-bold">{routes[0].models?.public_name ?? "Approved model"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{routes.length} qualification routes</p><ul className="mt-3 space-y-2 text-sm text-[#b8cbe0]">{routes.map(route => <li key={route.id} className="border-t border-[#24415f] pt-2"><strong className="text-[#eaf2fc]">{cupLabels[route.target_cup_type_slug] ?? route.target_cup_type_slug}</strong> · {route.qualification_route === "cup_runner_up" ? "Runner-up" : "Winner"} · {route.divisions?.name ?? route.cup_competitions?.cup_types?.name ?? route.cup_competitions?.cup_type_slug ?? "Cup edition"}</li>)}</ul></article>)}</div>}
