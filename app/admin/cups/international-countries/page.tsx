@@ -68,8 +68,7 @@ export default function InternationalCountriesPage() {
       return;
     }
     const duplicateIso = normalizedIso && countries.some(item =>
-      item.iso_alpha2?.trim().toUpperCase() === normalizedIso &&
-      item.country_name.trim().toLocaleLowerCase() !== countryName.trim().replace(/\\s+/g, " ").toLocaleLowerCase()
+      item.id !== editing && item.iso_alpha2?.trim().toUpperCase() === normalizedIso
     );
     if (duplicateIso) {
       setError(`ISO code ${normalizedIso} is already assigned to another country record. Review the existing mapping before saving.`);
@@ -77,10 +76,19 @@ export default function InternationalCountriesPage() {
     }
     setBusy(true);
     try {
-      const { error: rpcError } = await getSupabaseBrowserClient().rpc("lrml_commissioner_upsert_country_continent", {
-        p_country_name: countryName, p_continent: continent,
-        p_iso_alpha2: iso.trim() || null, p_is_active: active,
-      });
+      const rpcName = editing
+        ? "lrml_commissioner_update_country_continent"
+        : "lrml_commissioner_upsert_country_continent";
+      const rpcArgs = editing
+        ? {
+            p_country_id: editing, p_country_name: countryName, p_continent: continent,
+            p_iso_alpha2: iso.trim() || null, p_is_active: active,
+          }
+        : {
+            p_country_name: countryName, p_continent: continent,
+            p_iso_alpha2: iso.trim() || null, p_is_active: active,
+          };
+      const { error: rpcError } = await getSupabaseBrowserClient().rpc(rpcName, rpcArgs);
       if (rpcError) throw rpcError;
       setNotice(editing ? "Country mapping updated." : "Country mapping added.");
       reset(); await load();
@@ -91,7 +99,7 @@ export default function InternationalCountriesPage() {
 
   const activeCount = countries.filter(item => item.is_active).length;
   const activeMissingIso = countries.filter(item => item.is_active && !item.iso_alpha2?.trim()).sort((a, b) => a.country_name.localeCompare(b.country_name));
-  const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+  const normalizeCountry = (value: string | null) => (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
   const activeCountryNames = new Set(countries.filter(item => item.is_active).map(item => normalizeCountry(item.country_name)));
   const inactiveUsedCountries = eligibleModels.filter(model => { const name = normalizeCountry(model.country); return !!name && countries.some(item => !item.is_active && normalizeCountry(item.country_name) === name); });
   const unmappedModels = eligibleModels.filter(model => !normalizeCountry(model.country) || !activeCountryNames.has(normalizeCountry(model.country)));
