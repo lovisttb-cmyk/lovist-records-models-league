@@ -23,7 +23,10 @@ create index if not exists lrml_country_continent_active_idx
 alter table public.lrml_country_continent_mappings enable row level security;
 drop policy if exists "Country continent mappings are publicly readable" on public.lrml_country_continent_mappings;
 create policy "Country continent mappings are publicly readable"
-  on public.lrml_country_continent_mappings for select to anon, authenticated using (is_active);
+  on public.lrml_country_continent_mappings for select to anon, authenticated using (is_active or exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.account_role = 'commissioner'
+  ));
 
 revoke all on public.lrml_country_continent_mappings from anon, authenticated;
 grant select on public.lrml_country_continent_mappings to anon, authenticated;
