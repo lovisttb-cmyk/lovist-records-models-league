@@ -81,6 +81,38 @@ export default function CupOutcomeQualificationsPage() {
     entry.models.adult_eligibility_confirmed !== true ||
     !entry.models.eligibility_verified_at
   );
+  function exportEligibilityReview() {
+    const columns = ["Qualification entry ID", "Model ID", "Model name", "Target cup", "Qualification route", "Current model status", "Adult eligibility confirmed", "Eligibility verified at", "Review reasons"];
+    const csvCell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const rows = eligibilityReview.map(entry => {
+      const reasons = [
+        !entry.models ? "Model record could not be loaded" : "",
+        entry.models && entry.models.status !== "approved" ? `Current model status: ${entry.models.status}` : "",
+        entry.models && entry.models.adult_eligibility_confirmed !== true ? "Adult eligibility is not currently confirmed" : "",
+        entry.models && !entry.models.eligibility_verified_at ? "No eligibility verification timestamp" : "",
+      ].filter(Boolean).join("; ");
+      return [
+        entry.id,
+        entry.model_id,
+        entry.models?.public_name ?? "",
+        cupLabels[entry.target_cup_type_slug] ?? entry.target_cup_type_slug,
+        entry.qualification_route,
+        entry.models?.status ?? "model record unavailable",
+        entry.models?.adult_eligibility_confirmed ?? "",
+        entry.models?.eligibility_verified_at ?? "",
+        reasons,
+      ].map(csvCell).join(",");
+    });
+    const csv = [columns.map(csvCell).join(","), ...rows].join("\r\n");
+    const blob = new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "lrml-cup-eligibility-review.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const repeatedModels = Object.values(entries.reduce<Record<string, Entry[]>>((groups, entry) => {
     (groups[entry.model_id] ??= []).push(entry);
     return groups;
@@ -108,7 +140,7 @@ export default function CupOutcomeQualificationsPage() {
       <section className="mt-8 rounded-2xl border border-red-500/30 bg-[#10233d] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-black">Current model eligibility recheck</h2>
-          <span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span>
+          <div className="flex items-center gap-3"><span className="rounded-full border border-red-400/40 px-3 py-1 text-xs font-bold text-red-200">{eligibilityReview.length} entries need review</span><button type="button" onClick={exportEligibilityReview} disabled={eligibilityReview.length === 0} className="rounded-full border border-[#00d9ff]/50 px-4 py-2 text-xs font-bold text-[#9eeeff] disabled:cursor-not-allowed disabled:opacity-40">Export review CSV</button></div>
         </div>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[#a9bfd8]">Compares each saved cup-outcome qualification entry with the model's current approval and adult-eligibility verification fields. This is a read-only warning for the Commissioner; it does not erase a historical qualification, suspend a model, or decide whether a competition entry must be withdrawn.</p>
         {eligibilityReview.length === 0 ? <p className="mt-4 text-sm text-[#9eeeff]">All loaded cup-outcome entries currently point to approved models with adult eligibility confirmed and a verification timestamp.</p> : <div className="mt-4 space-y-3">{eligibilityReview.map(entry => <article key={entry.id} className="rounded-xl border border-red-400/30 bg-[#0b1b30] p-4"><h3 className="font-bold">{entry.models?.public_name ?? "Model record unavailable"}</h3><p className="mt-1 text-xs text-[#8ca9c8]">{cupLabels[entry.target_cup_type_slug] ?? entry.target_cup_type_slug} · {entry.qualification_route === "cup_runner_up" ? "Runner-up" : "Winner"}</p><ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-red-200">{!entry.models && <li>Model record could not be loaded.</li>}{entry.models && entry.models.status !== "approved" && <li>Current model status: {entry.models.status}.</li>}{entry.models && entry.models.adult_eligibility_confirmed !== true && <li>Adult eligibility is not currently confirmed.</li>}{entry.models && !entry.models.eligibility_verified_at && <li>No current eligibility verification timestamp is recorded.</li>}</ul></article>)}</div>}
