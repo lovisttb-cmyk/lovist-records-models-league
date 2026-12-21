@@ -51,6 +51,30 @@ export default function InternationalQualificationsPage() {
     finally{setBusy(false);}
   }
 
+  function exportSnapshot(){
+    if(!entries.length)return;
+    const quote=(value:string)=>"\"" + value.replace(/"/g,'""') + "\"";
+    const rows=[
+      ["Competition","Model","Country","Continent"],
+      ...entries.map(entry=>[
+        cupNames[entry.cup_type_slug]??entry.cup_type_slug,
+        entry.models?.public_name??"Approved model",
+        entry.country_name_snapshot,
+        entry.continent_snapshot,
+      ]),
+    ];
+    const csv="\\uFEFF"+rows.map(row=>row.map(quote).join(",")).join("\\r\\n");
+    const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");
+    anchor.href=url;
+    anchor.download="lrml-international-qualification-snapshot.csv";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }
+
   const grouped=entries.reduce<Record<string,Entry[]>>((acc,item)=>{(acc[item.cup_type_slug]??=[]).push(item);return acc;},{});
   const groupCounts = (rows: Entry[], key: "country_name_snapshot" | "continent_snapshot") =>
     Object.entries(rows.reduce<Record<string, number>>((counts, row) => {
@@ -71,7 +95,7 @@ export default function InternationalQualificationsPage() {
         <select id="international-run" value={runId} onChange={event=>setRunId(event.target.value)} className="mt-3 w-full max-w-2xl rounded-xl border border-[#365575] bg-[#081426] px-4 py-3">
           <option value="">Select an approved snapshot</option>{runs.map(run=><option key={run.id} value={run.id}>{run.seasons?.name??run.season_id} · {new Date(run.generated_at).toLocaleString()}</option>)}
         </select>
-        <button type="button" disabled={!runId||busy} onClick={()=>void generate()} className="mt-5 block rounded-full bg-[#00d9ff] px-6 py-3 text-sm font-black text-[#081426] disabled:opacity-50">{busy?"Generating…":"Generate international entries"}</button>
+        <button type="button" disabled={!runId||busy} onClick={()=>void generate()} className="mt-5 block rounded-full bg-[#00d9ff] px-6 py-3 text-sm font-black text-[#081426] disabled:opacity-50">{busy?"Generating…":"Generate international entries"}</button>\n        <button type="button" disabled={!entries.length} onClick={exportSnapshot} className="mt-3 block rounded-full border border-[#00d9ff]/60 px-6 py-3 text-sm font-bold text-[#9eeeff] disabled:opacity-40">Export selected snapshot as CSV</button>
         <p className="mt-3 text-xs leading-5 text-[#8ca9c8]">Every approved, adult-eligibility-verified model must have an exact active country mapping. If any eligible model is unmapped, generation is blocked so no one is silently excluded. Populate and review the <Link href="/admin/cups/international-countries/" className="text-[#00d9ff] underline">country registry</Link> and model profiles first.</p>
       </section>
       {error&&<p role="alert" className="mt-5 rounded-xl border border-red-500/40 p-4 text-sm text-red-200">{error}</p>}
